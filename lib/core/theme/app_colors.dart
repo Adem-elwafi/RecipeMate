@@ -71,6 +71,8 @@ abstract final class AppColors {
   static const Color favoriteBg = Color(0xFFFCEFDF);
   static const Color favoriteOrangeDeep = Color(0xFFC97A22);
   static const Color tonalText = Color(0xFF3F6233);
+  static const Color errorSoftBg = Color(0xFFFBEDEB);
+  static const Color cardShadowSoft = Color(0x0D292D27); // rgba(41,45,39,.05)
   static const Color navBorder = Color(0xFFECE7DA);
   static const Color darkBadgeBg = Color(0xFF2F4227);
   static const Color darkBadgeText = Color(0xFFC4DDA3);

@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recipemate/core/models/recipe.dart';
 import 'package:recipemate/core/models/recipe_collection.dart';
 import 'package:recipemate/core/providers/app_providers.dart';
+import 'package:recipemate/core/theme/app_colors.dart';
+import 'package:recipemate/core/theme/app_text_styles.dart';
 import 'package:recipemate/core/utils/recipe_lookup.dart';
 import 'package:recipemate/features/collections/add_to_collections_dialog.dart';
+import 'package:recipemate/features/collections/collections_widgets.dart';
+import 'package:recipemate/features/favorites/library_widgets.dart';
 import 'package:recipemate/shared/widgets/app_snack_bar.dart';
 import 'package:recipemate/shared/widgets/recipe_card.dart';
 import 'package:recipemate/shared/widgets/secondary_app_bar.dart';
@@ -130,23 +134,8 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Supprimer cette collection ?'),
-        content: Text(
-          'La collection « ${collection.name} » sera supprimée. '
-          'Les recettes elles-mêmes ne sont pas supprimées.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
+      barrierColor: AppColors.darkBackground.withValues(alpha: 0.5),
+      builder: (dialogContext) => DeleteCollectionDialog(name: collection.name),
     );
     // Point A : ne plus toucher au context ni au State après un await si
     // l'utilisateur a quitté l'écran entre-temps.
@@ -188,49 +177,47 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
       sharedRecipesAsync.value ?? const <Recipe>[],
     );
 
+    final favoritesCount =
+        ref.watch(favoriteIdsProvider(uid)).valueOrNull?.length ?? 0;
+    final inDetail = _openCollectionId != null;
+
     return Scaffold(
-      // Point B : la liste est une page secondaire (retour au Profil) ;
-      // le détail d'une collection utilise son propre retour interne.
-      appBar: SecondaryAppBar(
-        title: _openCollectionId == null
-            ? 'Mes collections'
-            : 'Détail de la collection',
-        onBack: _openCollectionId == null ? null : _closeCollection,
-      ),
-      floatingActionButton: collectionsAsync.when(
-        data: (collections) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            FloatingActionButton.small(
-              heroTag: 'multi_collections',
-              tooltip: 'Ajouter à plusieurs collections',
-              onPressed: () => _addRecipeToCollections(uid),
-              child: const Icon(Icons.create_new_folder_outlined),
-            ),
-            const SizedBox(height: 12),
-            FloatingActionButton(
-              heroTag: _openCollectionId == null
-                  ? 'create_collection'
-                  : 'add_recipe_collection',
-              tooltip: _openCollectionId == null
-                  ? 'Créer une collection'
-                  : 'Ajouter une recette',
-              onPressed: _openCollectionId == null
-                  ? () => _createCollection(uid)
-                  : () => _showAddRecipeDialog(
+      // Point B : le détail d'une collection utilise son propre retour interne ;
+      // la liste reprend l'en-tête « Ma bibliothèque » de la maquette.
+      appBar: inDetail
+          ? SecondaryAppBar(
+              title: 'Détail de la collection',
+              onBack: _closeCollection,
+            )
+          : null,
+      floatingActionButton: !inDetail
+          ? null
+          : collectionsAsync.when(
+              data: (collections) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  FloatingActionButton.small(
+                    heroTag: 'multi_collections',
+                    tooltip: 'Ajouter à plusieurs collections',
+                    onPressed: () => _addRecipeToCollections(uid),
+                    child: const Icon(Icons.create_new_folder_outlined),
+                  ),
+                  const SizedBox(height: 12),
+                  FloatingActionButton(
+                    heroTag: 'add_recipe_collection',
+                    tooltip: 'Ajouter une recette',
+                    onPressed: () => _showAddRecipeDialog(
                       uid: uid,
                       collections: collections,
                       allRecipes: allRecipes,
                     ),
-              child: Icon(
-                _openCollectionId == null ? Icons.add : Icons.add_link,
+                    child: const Icon(Icons.add_link),
+                  ),
+                ],
               ),
+              loading: () => null,
+              error: (_, __) => null,
             ),
-          ],
-        ),
-        loading: () => null,
-        error: (_, __) => null,
-      ),
       body: collectionsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('Erreur : $error')),
@@ -263,61 +250,35 @@ class _CollectionsScreenState extends ConsumerState<CollectionsScreen> {
             );
           }
 
-          if (collections.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      Icons.folder_outlined,
-                      size: 64,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      "Aucune collection pour l'instant",
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Créez-en une avec le bouton + pour organiser vos '
-                      'recettes.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.78),
-                      ),
-                    ),
-                  ],
+          return SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 56, 20, 24),
+              children: <Widget>[
+                Text(
+                  'Ma bibliothèque',
+                  style: AppTextStyles.titleLarge.copyWith(
+                    color: AppColors.textPrimary,
+                    letterSpacing: 0,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: collections.length,
-            itemBuilder: (context, index) {
-              final collection = collections[index];
-              // Point A : clé unique par collection. Sans cela, l'ajout d'une
-              // collection réutilise les éléments par index et peut laisser des
-              // dépendances InheritedWidget orphelines (_dependents.isEmpty).
-              return Card(
-                key: ValueKey<String>('collection_${collection.id}'),
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: const Icon(Icons.folder_special_outlined),
-                  title: Text(collection.name),
-                  subtitle: Text('${collection.recipeIds.length} recette(s)'),
-                  onTap: () => _openCollection(collection.id),
+                const SizedBox(height: 18),
+                LibraryTabs(
+                  favoritesCount: favoritesCount,
+                  collectionsCount: collections.length,
+                  collectionsSelected: true,
                 ),
-              );
-            },
+                const SizedBox(height: 18),
+                CollectionsGrid(
+                  collections: collections,
+                  recipes: allRecipes,
+                  onCreate: () => _createCollection(uid),
+                  onOpen: (c) => _openCollection(c.id),
+                  onRename: (c) => _renameCollection(uid, c),
+                  onDelete: (c) => _deleteCollection(uid, c),
+                ),
+              ],
+            ),
           );
         },
       ),

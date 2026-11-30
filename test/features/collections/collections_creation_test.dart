@@ -73,7 +73,7 @@ void main() {
     for (var index = 1; index <= 4; index++) {
       final name = 'Collection $index';
 
-      await tester.tap(find.byTooltip('Créer une collection'));
+      await tester.tap(find.text('Nouvelle collection'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), name);
       await tester.tap(find.text('Enregistrer'));
