@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:recipemate/core/config/app_assets.dart';
 import 'package:recipemate/features/onboarding/onboarding_screen.dart';
-
-import '../../helpers/svg_asset_finder.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -12,24 +9,21 @@ void main() {
 
   Future<void> persist() async {}
 
-  testWidgets('affiche la premiere page et le badge de la deuxieme', (
-    tester,
-  ) async {
+  testWidgets('affiche la premiere page puis la deuxieme', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: OnboardingScreen(persistCompletion: persist)),
     );
 
-    expect(find.text('Bienvenue sur RecipeMate'), findsOneWidget);
-    expect(findSvgAsset(appLogoAssetPath), findsOneWidget);
-    expect(find.text('Mangez sainement. Cuisinez malin.'), findsOneWidget);
+    expect(find.text('Des recettes pensées pour vous.'), findsOneWidget);
+    expect(find.text('Végétarien'), findsOneWidget);
     expect(find.text('Suivant'), findsOneWidget);
     expect(find.text('Commencer'), findsNothing);
 
     await tester.tap(find.text('Suivant'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Des recettes pensées pour vous'), findsOneWidget);
-    expect(find.text('Végétarien – Sans gluten'), findsOneWidget);
+    expect(find.text('Cuisinez avec ce que vous avez déjà.'), findsOneWidget);
+    expect(find.text('Tomates'), findsOneWidget);
     expect(find.text('Retour'), findsOneWidget);
   });
 
@@ -43,7 +37,7 @@ void main() {
     await tester.tap(find.text('Retour'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bienvenue sur RecipeMate'), findsOneWidget);
+    expect(find.text('Des recettes pensées pour vous.'), findsOneWidget);
     expect(find.text('Retour'), findsNothing);
   });
 
@@ -66,7 +60,7 @@ void main() {
     await tester.tap(find.text('Suivant'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cuisinez avec ce que vous avez déjà'), findsOneWidget);
+    expect(find.text('Atteignez vos objectifs nutrition.'), findsOneWidget);
     expect(find.text('Commencer'), findsOneWidget);
 
     await tester.tap(find.text('Commencer'));
@@ -88,7 +82,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Passer'));
+    await tester.tap(find.text('Passer').first);
     await tester.pumpAndSettle();
 
     expect(persisted, isTrue);

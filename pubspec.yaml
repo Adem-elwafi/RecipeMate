@@ -45,6 +45,7 @@ flutter:
   # Logos vectoriels officiels + PNG générés pour l'icône et le splash natif.
   assets:
     - assets/images/
+    - assets/images/onboarding/
     - assets/icon/
 
 # Icône de l'application (Android + iOS) générée avec flutter_launcher_icons.

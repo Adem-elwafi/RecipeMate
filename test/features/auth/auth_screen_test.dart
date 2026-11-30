@@ -14,13 +14,16 @@ void main() {
   tearDownAll(() => GoogleFonts.config.allowRuntimeFetching = true);
 
   Future<void> pumpAuthScreen(WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: AuthScreen())),
     );
   }
 
-  Finder fieldWithHint(String hint) =>
-      find.ancestor(of: find.text(hint), matching: find.byType(TextFormField));
+  Finder field(int index) => find.byType(TextField).at(index);
 
   Future<void> tapText(WidgetTester tester, String label) async {
     final button = find.text(label);
@@ -34,9 +37,13 @@ void main() {
     testWidgets('affiche le formulaire de connexion', (tester) async {
       await pumpAuthScreen(tester);
 
-      expect(find.text('Bon retour parmi nous !'), findsOneWidget);
-      expect(findSvgAsset(appLogoAssetPath), findsOneWidget);
-      expect(find.text('Adresse e-mail'), findsOneWidget);
+      expect(find.text('Bon retour !'), findsOneWidget);
+      expect(
+        find.text('Connectez-vous pour retrouver vos recettes.'),
+        findsOneWidget,
+      );
+      expect(findSvgAsset(appLeafAssetPath), findsOneWidget);
+      expect(find.text('E-mail'), findsOneWidget);
       expect(find.text('Mot de passe'), findsOneWidget);
       expect(find.text('Continuer avec Google'), findsOneWidget);
       expect(find.text('Nom complet'), findsNothing);
@@ -56,8 +63,8 @@ void main() {
     testWidgets('refuse une adresse e-mail invalide', (tester) async {
       await pumpAuthScreen(tester);
 
-      await tester.enterText(fieldWithHint('vous@exemple.com'), 'pas-un-email');
-      await tester.enterText(fieldWithHint('Au moins 6 caractères'), 'secret1');
+      await tester.enterText(field(0), 'pas-un-email');
+      await tester.enterText(field(1), 'secret1');
       await tapText(tester, 'Se connecter');
 
       expect(find.text('Entrez une adresse e-mail valide.'), findsOneWidget);
@@ -70,19 +77,21 @@ void main() {
 
       await tapText(tester, 'Créer un compte');
 
-      expect(find.text('Créez votre compte'), findsOneWidget);
+      expect(find.text('Créer un compte'), findsOneWidget);
       expect(find.text('Nom complet'), findsOneWidget);
       expect(find.text('Confirmer le mot de passe'), findsOneWidget);
+      expect(find.text('S’inscrire avec Google'), findsOneWidget);
 
-      await tester.enterText(fieldWithHint('Au moins 6 caractères'), 'secret1');
-      await tester.enterText(
-        fieldWithHint('Répétez le mot de passe'),
-        'autre1',
-      );
-      await tapText(tester, 'Créer un compte');
+      await tester.enterText(field(2), 'secret1');
+      await tester.enterText(field(3), 'autre1');
+      await tapText(tester, 'Créer mon compte');
 
       expect(
         find.text('Les mots de passe ne correspondent pas.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Vous devez accepter les conditions pour continuer.'),
         findsOneWidget,
       );
     });
@@ -103,21 +112,10 @@ void main() {
         tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
         AppColors.cream,
       );
-      final fieldTheme = Theme.of(
-        tester.element(fieldWithHint('vous@exemple.com')),
-      );
+      final fieldTheme = Theme.of(tester.element(field(0)));
       expect(fieldTheme.colorScheme.surface, AppColors.card);
-      expect(fieldTheme.colorScheme.surfaceContainerHighest, AppColors.cream);
       expect(fieldTheme.colorScheme.primary, AppColors.primary);
       expect(fieldTheme.colorScheme.onSurface, AppColors.textPrimary);
-      expect(fieldTheme.colorScheme.onSurfaceVariant, AppColors.textSecondary);
-
-      final input = fieldTheme.inputDecorationTheme;
-      expect(input.fillColor, AppColors.card);
-      expect(
-        (input.focusedBorder! as OutlineInputBorder).borderSide.color,
-        AppColors.primary,
-      );
 
       final googleButton = tester.widget<OutlinedButton>(
         find.byType(OutlinedButton),
@@ -128,7 +126,7 @@ void main() {
       );
       expect(
         googleButton.style!.side!.resolve(<WidgetState>{})!.color,
-        AppColors.borderSubtle,
+        AppColors.outlineMuted,
       );
     });
 

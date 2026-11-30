@@ -24,10 +24,10 @@ void main() {
     );
 
     expect(find.text('RecipeMate'), findsOneWidget);
-    // Point 9 : plus aucun texte anglais, le logo SVG est affiché au centre.
-    expect(find.text('Eat healthy. Cook smarter.'), findsNothing);
+    // La maquette affiche le slogan anglais puis sa version française.
+    expect(find.text('Eat healthy. Cook smarter.'), findsOneWidget);
     expect(find.text('Mangez sainement. Cuisinez malin.'), findsOneWidget);
-    expect(findSvgAsset(appSplashLogoAssetPath), findsOneWidget);
+    expect(findSvgAsset(appLogoAssetPath), findsOneWidget);
     expect(destination, isNull);
 
     await tester.pump(const Duration(milliseconds: 250));

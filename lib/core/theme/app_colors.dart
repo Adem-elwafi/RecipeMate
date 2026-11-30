@@ -75,6 +75,11 @@ abstract final class AppColors {
   static const Color darkBadgeBg = Color(0xFF2F4227);
   static const Color darkBadgeText = Color(0xFFC4DDA3);
 
+  // Jetons des écrans Splash / Onboarding / Auth (`RecipeMate.html`).
+  static const Color splashTagline = Color(0xFFC9DDB2);
+  static const Color onboardingFridgeBg = Color(0xFFE9EEDF);
+  static const Color onboardingDotInactive = Color(0xFFC9D9B5);
+
   // Thème sombre : conservé pour les écrans autres que l'authentification.
   static const Color darkBackground = Color(0xFF1C1F1A);
   static const Color darkBg = Color(0xFF1C1F1A);
