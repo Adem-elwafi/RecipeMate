@@ -110,5 +110,93 @@ void main() {
       );
       expect(ri2.displayText, equals("1 Huile d'olive"));
     });
+
+    test('toMap and fromMap preserve metadata, structured ingredients, and creatorId', () {
+      const recipe = Recipe(
+        id: 'rec_custom',
+        title: 'Curry vert',
+        description: 'Crémeux et parfumé',
+        imageUrl: 'https://example.com/curry.jpg',
+        prepTimeMinutes: 15,
+        cookTimeMinutes: 20,
+        calories: 480,
+        proteinGrams: 18,
+        carbsGrams: 42,
+        fatGrams: 22,
+        fiberGrams: 6.5,
+        category: 'Plats',
+        difficulty: 'Moyen',
+        dietTags: <String>['Vegan', 'Sans gluten'],
+        dietBadges: <String>['Plats', 'Vegan'],
+        allergens: <String>['Guten', 'Soja'],
+        authorId: 'uid-author',
+        isPublic: false,
+        ingredientKeywords: <String>['pois chiches', 'lait de coco'],
+        ingredients: <RecipeIngredient>[
+          RecipeIngredient(
+            ingredient: Ingredient(
+              id: 'ing_chickpeas',
+              name: 'Pois chiches',
+              category: IngredientCategory.grains,
+              defaultUnit: 'g',
+            ),
+            quantity: 200,
+            unit: 'g',
+            notes: 'Égouttés',
+          ),
+        ],
+        instructions: <String>['Mijoter 20 min'],
+        servings: 4,
+        rating: 4.9,
+      );
+
+      final map = recipe.toMap();
+      expect(map['authorId'], 'uid-author');
+      expect(map['creatorId'], 'uid-author');
+      expect(map['isPublic'], isFalse);
+      expect(map['allergens'], <String>['Gluten', 'Soja']);
+
+      final parsed = Recipe.fromMap(
+        'rec_custom',
+        Map<String, dynamic>.from(map),
+      );
+      expect(parsed.id, 'rec_custom');
+      expect(parsed.authorId, 'uid-author');
+      expect(parsed.isPublic, isFalse);
+      expect(parsed.difficulty, 'Moyen');
+      expect(parsed.category, 'Plats');
+      expect(parsed.dietTags, <String>['Vegan', 'Sans gluten']);
+      expect(parsed.allergens, <String>['Gluten', 'Soja']);
+      expect(parsed.fiberGrams, 6.5);
+      expect(parsed.ingredients, hasLength(1));
+      expect(parsed.ingredients.first.ingredient.id, 'ing_chickpeas');
+      expect(parsed.ingredients.first.notes, 'Égouttés');
+    });
+
+    test(
+      'fromMap falls back to creatorId and legacy ingredient without id',
+      () {
+        final parsed = Recipe.fromMap('rec_legacy', const <String, dynamic>{
+          'creatorId': 'uid-legacy',
+          'title': 'Soupe',
+          'dietBadges': <String>['Soupes', 'Végétarien'],
+          'ingredients': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'name': 'Carottes',
+              'category': 'vegetables',
+              'quantity': 3,
+              'unit': 'pièce',
+            },
+          ],
+        });
+
+        expect(parsed.authorId, 'uid-legacy');
+        expect(parsed.isPublic, isTrue);
+        expect(parsed.category, 'Soupes');
+        expect(parsed.dietTags, <String>['Végétarien']);
+        expect(parsed.ingredients.first.ingredient.id, 'Carottes');
+        expect(parsed.ingredientKeywords, contains('carottes'));
+      },
+    );
   });
 }

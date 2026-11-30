@@ -1,23 +1,29 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:recipemate/core/models/ingredient.dart';
+import 'package:recipemate/core/models/daily_nutrition.dart';
+import 'package:recipemate/core/models/fridge_item.dart';
 import 'package:recipemate/core/models/recipe.dart';
 import 'package:recipemate/core/models/recipe_collection.dart';
+import 'package:recipemate/core/models/recipe_completion.dart';
 import 'package:recipemate/core/models/reminder.dart';
 import 'package:recipemate/core/models/user_profile.dart';
 import 'package:recipemate/core/utils/allergy_labels.dart';
-import 'package:recipemate/core/utils/recipe_keywords.dart';
+import 'package:recipemate/core/utils/ingredient_matcher.dart';
 
-/// Cloud Firestore reads and writes for Farah's features.
+/// Cloud Firestore reads and writes across RecipeMate domains.
 ///
 /// Firestore structure (shared with the team):
-/// - `users/{uid}`                         -> UserProfile fields
-/// - `users/{uid}/favorites/{recipeId}`    -> favorite flag
-/// - `users/{uid}/collections/{id}`        -> RecipeCollection
-/// - `users/{uid}/reminders/{id}`          -> rappels et historique
-/// - `users/{uid}/pantry/{id}`             -> produits suivis (péremption)
-/// - `recipes/{recipeId}`                  -> Recipe (shared model)
+/// - `users/{uid}`                              -> UserProfile fields
+/// - `users/{uid}/favorites/{recipeId}`         -> favorite flag
+/// - `users/{uid}/collections/{id}`             -> RecipeCollection
+/// - `users/{uid}/reminders/{id}`               -> rappels et historique
+/// - `users/{uid}/pantry/{itemId}`              -> FridgeItem (mon frigo)
+/// - `users/{uid}/daily_nutrition/{dateKey}`    -> DailyNutrition
+/// - `users/{uid}/recipe_completions/{id}`      -> RecipeCompletion
+/// - `recipes/{recipeId}`                       -> Recipe (shared model)
 class FirestoreService {
   FirestoreService({this._firestore});
+
+  static const int _maxBatchOps = 400;
 
   final FirebaseFirestore? _firestore;
 
@@ -34,6 +40,15 @@ class FirestoreService {
 
   CollectionReference<Map<String, dynamic>> _reminders(String uid) =>
       _userDoc(uid).collection('reminders');
+
+  CollectionReference<Map<String, dynamic>> _pantry(String uid) =>
+      _userDoc(uid).collection('pantry');
+
+  CollectionReference<Map<String, dynamic>> _dailyNutrition(String uid) =>
+      _userDoc(uid).collection('daily_nutrition');
+
+  CollectionReference<Map<String, dynamic>> _recipeCompletions(String uid) =>
+      _userDoc(uid).collection('recipe_completions');
 
   // --------------------------------------------------------------- Reminders
 
@@ -152,38 +167,65 @@ class FirestoreService {
   /// document must be deleted explicitly before the user document.
   /// Called by the settings screen after the Firebase Auth account is removed.
   Future<void> deleteUserData(String uid) async {
-    final batch = _db.batch();
+    final refsByPath = <String, DocumentReference<Map<String, dynamic>>>{};
 
-    final favorites = await _favorites(uid).get();
-    for (final doc in favorites.docs) {
-      batch.delete(doc.reference);
+    final subcollections = <CollectionReference<Map<String, dynamic>>>[
+      _favorites(uid),
+      _collections(uid),
+      _reminders(uid),
+      _pantry(uid),
+      _dailyNutrition(uid),
+      _recipeCompletions(uid),
+    ];
+
+    for (final collection in subcollections) {
+      final snapshot = await collection.get();
+      for (final doc in snapshot.docs) {
+        refsByPath[doc.reference.path] = doc.reference;
+      }
     }
 
-    final collections = await _collections(uid).get();
-    for (final doc in collections.docs) {
-      batch.delete(doc.reference);
-    }
-
-    final reminders = await _reminders(uid).get();
-    for (final doc in reminders.docs) {
-      batch.delete(doc.reference);
-    }
-
-    final pantry = await _userDoc(uid).collection('pantry').get();
-    for (final doc in pantry.docs) {
-      batch.delete(doc.reference);
-    }
-
-    final ownRecipes = await _db
+    final ownByCreator = await _db
         .collection('recipes')
         .where('creatorId', isEqualTo: uid)
         .get();
-    for (final doc in ownRecipes.docs) {
-      batch.delete(doc.reference);
+    for (final doc in ownByCreator.docs) {
+      refsByPath[doc.reference.path] = doc.reference;
     }
 
-    batch.delete(_userDoc(uid));
-    await batch.commit();
+    final ownByAuthor = await _db
+        .collection('recipes')
+        .where('authorId', isEqualTo: uid)
+        .get();
+    for (final doc in ownByAuthor.docs) {
+      refsByPath[doc.reference.path] = doc.reference;
+    }
+
+    final refs = <DocumentReference<Map<String, dynamic>>>[
+      ...refsByPath.values,
+      _userDoc(uid),
+    ];
+
+    await _commitInChunks<DocumentReference<Map<String, dynamic>>>(
+      refs,
+      (batch, ref) => batch.delete(ref),
+    );
+  }
+
+  Future<void> _commitInChunks<T>(
+    List<T> items,
+    void Function(WriteBatch batch, T item) apply,
+  ) async {
+    for (var start = 0; start < items.length; start += _maxBatchOps) {
+      final end = (start + _maxBatchOps < items.length)
+          ? start + _maxBatchOps
+          : items.length;
+      final batch = _db.batch();
+      for (var i = start; i < end; i++) {
+        apply(batch, items[i]);
+      }
+      await batch.commit();
+    }
   }
 
   Map<String, Object?> _profileToMap(UserProfile profile) => <String, Object?>{
@@ -285,7 +327,11 @@ class FirestoreService {
     });
   }
 
-  Future<void> setFavorite(String uid, String recipeId, bool isFavorite) {
+  Future<void> setFavorite(
+    String uid,
+    String recipeId, {
+    required bool isFavorite,
+  }) {
     final doc = _favorites(uid).doc(recipeId);
     if (!isFavorite) {
       return doc.delete();
@@ -296,6 +342,150 @@ class FirestoreService {
       // Clé historique conservée pour les anciennes versions de l'application.
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  // ------------------------------------------------------------------ Pantry
+
+  Stream<List<FridgeItem>> watchPantry(String uid) {
+    return _pantry(uid).snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => FridgeItem.fromMap(doc.id, doc.data()))
+          .toList(growable: false),
+    );
+  }
+
+  Future<void> upsertPantryItem(String uid, FridgeItem item) {
+    final doc = item.id.isEmpty
+        ? _pantry(uid).doc()
+        : _pantry(uid).doc(item.id);
+    return doc.set(item.toMap(), SetOptions(merge: true));
+  }
+
+  Future<void> deletePantryItem(String uid, String itemId) =>
+      _pantry(uid).doc(itemId).delete();
+
+  Future<void> seedDefaultPantryIfEmpty(
+    String uid,
+    List<FridgeItem> defaults,
+  ) async {
+    if (defaults.isEmpty) {
+      return;
+    }
+    final existing = await _pantry(uid).limit(1).get();
+    if (existing.docs.isNotEmpty) {
+      return;
+    }
+    await _commitInChunks<FridgeItem>(defaults, (batch, item) {
+      final doc = item.id.isEmpty
+          ? _pantry(uid).doc()
+          : _pantry(uid).doc(item.id);
+      batch.set(doc, item.toMap());
+    });
+  }
+
+  // --------------------------------------------------------- Daily Nutrition
+
+  Stream<DailyNutrition> watchDailyNutrition(String uid, String dateKey) {
+    return _dailyNutrition(uid).doc(dateKey).snapshots().map((doc) {
+      final data = doc.data();
+      if (!doc.exists || data == null) {
+        return DailyNutrition(dateKey: dateKey);
+      }
+      return DailyNutrition.fromMap(<String, dynamic>{
+        'dateKey': dateKey,
+        ...data,
+      });
+    });
+  }
+
+  // ------------------------------------------------------ Recipe Completions
+
+  Stream<List<RecipeCompletion>> watchRecipeCompletions(
+    String uid, {
+    int limit = 20,
+  }) {
+    return _recipeCompletions(uid)
+        .orderBy('completedAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => RecipeCompletion.fromMap(doc.id, doc.data()))
+              .toList(growable: false),
+        );
+  }
+
+  /// Atomically records a completed recipe, increments today's nutrition totals,
+  /// and deducts or deletes matched ingredients from `users/{uid}/pantry`.
+  Future<void> recordCookingCompletion({
+    required String uid,
+    required Recipe recipe,
+    required int servings,
+    required List<FridgeItem> currentPantry,
+  }) async {
+    final now = DateTime.now();
+    final todayDateKey = DailyNutrition.dateKeyFor(now);
+    final safeServings = servings <= 0 ? 1 : servings;
+    final baseServings = recipe.servings <= 0 ? 1 : recipe.servings;
+    final ingredientRatio = safeServings / baseServings;
+
+    final addedCalories = recipe.calories.toDouble() * safeServings;
+    final addedProtein = recipe.proteinGrams * safeServings;
+    final addedCarbs = recipe.carbsGrams * safeServings;
+    final addedFat = recipe.fatGrams * safeServings;
+    final addedFiber = recipe.fiberGrams * safeServings;
+
+    final batch = _db.batch();
+    final completionDoc = _recipeCompletions(uid).doc();
+    final completion = RecipeCompletion(
+      id: completionDoc.id,
+      recipeId: recipe.id,
+      recipeTitle: recipe.title,
+      completedAt: now,
+      servings: safeServings,
+      calories: addedCalories,
+      proteinGrams: addedProtein,
+      carbsGrams: addedCarbs,
+      fatGrams: addedFat,
+      dateKey: todayDateKey,
+    );
+    batch
+      ..set(completionDoc, completion.toMap())
+      ..set(_dailyNutrition(uid).doc(todayDateKey), <String, Object?>{
+        'dateKey': todayDateKey,
+        'calories': FieldValue.increment(addedCalories),
+        'proteinGrams': FieldValue.increment(addedProtein),
+        'carbsGrams': FieldValue.increment(addedCarbs),
+        'fatGrams': FieldValue.increment(addedFat),
+        'fiberGrams': FieldValue.increment(addedFiber),
+        'completedRecipes': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+    final remainingById = <String, double>{};
+    for (final needed in recipe.ingredients) {
+      final matched = IngredientMatcher.findMatchingFridgeItem(
+        needed,
+        currentPantry,
+      );
+      if (matched == null || matched.id.isEmpty) {
+        continue;
+      }
+      final currentQty = remainingById[matched.id] ?? matched.quantity;
+      final deductedQty = needed.quantity * ingredientRatio;
+      remainingById[matched.id] = currentQty - deductedQty;
+    }
+
+    for (final entry in remainingById.entries) {
+      final doc = _pantry(uid).doc(entry.key);
+      if (entry.value <= 0) {
+        batch.delete(doc);
+      } else {
+        batch.update(doc, <String, Object?>{'quantity': entry.value});
+      }
+    }
+
+    await batch.commit();
   }
 
   // ------------------------------------------------------------- Collections
@@ -369,12 +559,21 @@ class FirestoreService {
   Future<void> saveRecipe({required String uid, required Recipe recipe}) {
     final stored = recipe.copyWith(authorId: uid);
     return _db.collection('recipes').doc(recipe.id).set(<String, Object?>{
+      ...stored.toMap(),
       'creatorId': uid,
       'authorId': uid,
       'isPublic': stored.isPublic,
       'createdAt': FieldValue.serverTimestamp(),
-      ..._recipeToMap(stored),
     }, SetOptions(merge: true));
+  }
+
+  Future<Recipe?> getRecipeById(String recipeId) async {
+    final doc = await _db.collection('recipes').doc(recipeId).get();
+    final data = doc.data();
+    if (!doc.exists || data == null) {
+      return null;
+    }
+    return Recipe.fromMap(doc.id, data);
   }
 
   Stream<List<Recipe>> watchUserRecipes(String uid) {
@@ -384,134 +583,23 @@ class FirestoreService {
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
-              .map((doc) => _recipeFromMap(doc.id, doc.data()))
+              .map((doc) => Recipe.fromMap(doc.id, doc.data()))
               .toList(),
         );
   }
 
   /// Point B1 : les favoris et collections peuvent référencer des recettes
-  /// d'autres utilisateurs. On écoute donc tous les documents `recipes/{id}`
-  /// pour résoudre ces identifiants sans recharger l'écran.
+  /// publiques d'autres utilisateurs. On filtre `isPublic == true` pour
+  /// respecter les règles de sécurité Firestore.
   Stream<List<Recipe>> watchSharedRecipes() {
     return _db
         .collection('recipes')
+        .where('isPublic', isEqualTo: true)
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
-              .map((doc) => _recipeFromMap(doc.id, doc.data()))
+              .map((doc) => Recipe.fromMap(doc.id, doc.data()))
               .toList(growable: false),
         );
-  }
-
-  Map<String, Object?> _recipeToMap(Recipe recipe) => <String, Object?>{
-    'authorId': recipe.authorId,
-    'isPublic': recipe.isPublic,
-    'title': recipe.title,
-    'ingredientKeywords': recipe.ingredientKeywords,
-    'description': recipe.description,
-    'imageUrl': recipe.imageUrl,
-    'prepTimeMinutes': recipe.prepTimeMinutes,
-    'cookTimeMinutes': recipe.cookTimeMinutes,
-    'calories': recipe.calories,
-    'proteinGrams': recipe.proteinGrams,
-    'carbsGrams': recipe.carbsGrams,
-    'fatGrams': recipe.fatGrams,
-    'dietBadges': recipe.dietBadges,
-    // Point B2 : champs explicites attendus par le cahier des charges. La
-    // catégorie reste aussi dans `dietBadges` pour les anciens écrans qui s'en
-    // servent comme badge d'affichage.
-    'category': recipe.category,
-    'difficulty': recipe.difficulty,
-    'dietTags': recipe.dietTags,
-    'fiberGrams': recipe.fiberGrams,
-    // Point A5 : mêmes corrections que pour le profil.
-    'allergens': AllergyLabels.correctAll(recipe.allergens),
-    'ingredients': recipe.ingredients
-        .map(
-          (item) => <String, Object?>{
-            'name': item.ingredient.name,
-            'category': item.ingredient.category.name,
-            'defaultUnit': item.ingredient.defaultUnit,
-            'quantity': item.quantity,
-            'unit': item.unit,
-            'notes': item.notes,
-          },
-        )
-        .toList(),
-    'instructions': recipe.instructions,
-    'servings': recipe.servings,
-    'rating': recipe.rating,
-  };
-
-  Recipe _recipeFromMap(String id, Map<String, dynamic> map) {
-    final ingredients =
-        (map['ingredients'] as List<dynamic>? ?? const <dynamic>[])
-            .whereType<Map<dynamic, dynamic>>()
-            .map((dynamic raw) {
-              final item = raw as Map<String, dynamic>;
-              final categoryName = item['category'] as String? ?? 'other';
-              final category = IngredientCategory.values.firstWhere(
-                (value) => value.name == categoryName,
-                orElse: () => IngredientCategory.other,
-              );
-              final name = item['name'] as String? ?? '';
-              return RecipeIngredient(
-                ingredient: Ingredient(
-                  id: name,
-                  name: name,
-                  category: category,
-                  defaultUnit: item['defaultUnit'] as String? ?? 'g',
-                ),
-                quantity: (item['quantity'] as num?)?.toDouble() ?? 0,
-                unit: item['unit'] as String? ?? 'g',
-                notes: item['notes'] as String?,
-              );
-            })
-            .toList();
-
-    final rawKeywords = map['ingredientKeywords'] as List<dynamic>?;
-    final badges = (map['dietBadges'] as List<dynamic>? ?? const <dynamic>[])
-        .map((dynamic value) => value.toString())
-        .toList();
-    // Point B2 : compatibilité avec les documents écrits avant l'ajout des
-    // champs explicites (la catégorie était alors le premier badge).
-    final category =
-        map['category'] as String? ?? (badges.isEmpty ? '' : badges.first);
-    final rawDietTags = map['dietTags'] as List<dynamic>?;
-    final dietTags = rawDietTags == null || rawDietTags.isEmpty
-        ? badges.where((String tag) => tag != category).toList()
-        : rawDietTags.map((dynamic value) => value.toString()).toList();
-    return Recipe(
-      id: id,
-      authorId: map['authorId'] as String? ?? map['creatorId'] as String? ?? '',
-      isPublic: map['isPublic'] as bool? ?? true,
-      // Compatibilité avec les recettes créées avant l'ajout du champ.
-      ingredientKeywords: rawKeywords == null || rawKeywords.isEmpty
-          ? RecipeKeywords.fromNames(
-              ingredients.map((item) => item.ingredient.name),
-            )
-          : rawKeywords.map((dynamic value) => value.toString()).toList(),
-      title: map['title'] as String? ?? '',
-      description: map['description'] as String? ?? '',
-      imageUrl: map['imageUrl'] as String? ?? '',
-      prepTimeMinutes: (map['prepTimeMinutes'] as num?)?.toInt() ?? 0,
-      cookTimeMinutes: (map['cookTimeMinutes'] as num?)?.toInt() ?? 0,
-      calories: (map['calories'] as num?)?.toInt() ?? 0,
-      proteinGrams: (map['proteinGrams'] as num?)?.toDouble() ?? 0,
-      carbsGrams: (map['carbsGrams'] as num?)?.toDouble() ?? 0,
-      fatGrams: (map['fatGrams'] as num?)?.toDouble() ?? 0,
-      dietBadges: badges,
-      category: category,
-      difficulty: map['difficulty'] as String? ?? 'Facile',
-      dietTags: dietTags,
-      fiberGrams: (map['fiberGrams'] as num?)?.toDouble() ?? 0,
-      allergens: AllergyLabels.correctAll(map['allergens'] as List<dynamic>?),
-      ingredients: ingredients,
-      instructions: (map['instructions'] as List<dynamic>? ?? const <dynamic>[])
-          .map((dynamic value) => value.toString())
-          .toList(),
-      servings: (map['servings'] as num?)?.toInt() ?? 2,
-      rating: (map['rating'] as num?)?.toDouble() ?? 4.8,
-    );
   }
 }

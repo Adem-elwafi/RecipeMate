@@ -1,6 +1,7 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:recipemate/core/models/ingredient.dart';
+import 'package:recipemate/core/utils/allergy_labels.dart';
+import 'package:recipemate/core/utils/recipe_keywords.dart';
 
 /// Full recipe representation with nutritional data and instructions.
 @immutable
@@ -32,6 +33,83 @@ class Recipe {
     this.ingredientKeywords = const <String>[],
     this.isPublic = true,
   });
+
+  factory Recipe.fromMap(String id, Map<String, dynamic> map) {
+    final ingredients =
+        (map['ingredients'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<dynamic, dynamic>>()
+            .map((raw) {
+              final item = Map<String, dynamic>.from(raw);
+              final categoryName = item['category'] as String? ?? 'other';
+              final category = IngredientCategory.values.firstWhere(
+                (value) => value.name == categoryName,
+                orElse: () => IngredientCategory.other,
+              );
+              final name = item['name'] as String? ?? '';
+              final unit = item['unit'] as String? ?? 'g';
+              final defaultUnit = item['defaultUnit'] as String? ?? unit;
+              final ingredientId =
+                  item['id'] as String? ??
+                  item['ingredientId'] as String? ??
+                  name;
+              return RecipeIngredient(
+                ingredient: Ingredient(
+                  id: ingredientId,
+                  name: name,
+                  category: category,
+                  defaultUnit: defaultUnit,
+                  imageUrl: item['imageUrl'] as String?,
+                ),
+                quantity: (item['quantity'] as num?)?.toDouble() ?? 0,
+                unit: unit,
+                notes: item['notes'] as String?,
+              );
+            })
+            .toList();
+
+    final rawKeywords = map['ingredientKeywords'] as List<dynamic>?;
+    final badges = (map['dietBadges'] as List<dynamic>? ?? const <dynamic>[])
+        .map((dynamic value) => value.toString())
+        .toList();
+    final category =
+        map['category'] as String? ?? (badges.isEmpty ? '' : badges.first);
+    final rawDietTags = map['dietTags'] as List<dynamic>?;
+    final dietTags = rawDietTags == null || rawDietTags.isEmpty
+        ? badges.where((String tag) => tag != category).toList()
+        : rawDietTags.map((dynamic value) => value.toString()).toList();
+
+    return Recipe(
+      id: id,
+      authorId: map['authorId'] as String? ?? map['creatorId'] as String? ?? '',
+      isPublic: map['isPublic'] as bool? ?? true,
+      ingredientKeywords: rawKeywords == null || rawKeywords.isEmpty
+          ? RecipeKeywords.fromNames(
+              ingredients.map((item) => item.ingredient.name),
+            )
+          : rawKeywords.map((dynamic value) => value.toString()).toList(),
+      title: map['title'] as String? ?? '',
+      description: map['description'] as String? ?? '',
+      imageUrl: map['imageUrl'] as String? ?? '',
+      prepTimeMinutes: (map['prepTimeMinutes'] as num?)?.toInt() ?? 0,
+      cookTimeMinutes: (map['cookTimeMinutes'] as num?)?.toInt() ?? 0,
+      calories: (map['calories'] as num?)?.toInt() ?? 0,
+      proteinGrams: (map['proteinGrams'] as num?)?.toDouble() ?? 0,
+      carbsGrams: (map['carbsGrams'] as num?)?.toDouble() ?? 0,
+      fatGrams: (map['fatGrams'] as num?)?.toDouble() ?? 0,
+      dietBadges: badges,
+      category: category,
+      difficulty: map['difficulty'] as String? ?? 'Facile',
+      dietTags: dietTags,
+      fiberGrams: (map['fiberGrams'] as num?)?.toDouble() ?? 0,
+      allergens: AllergyLabels.correctAll(map['allergens'] as List<dynamic>?),
+      ingredients: ingredients,
+      instructions: (map['instructions'] as List<dynamic>? ?? const <dynamic>[])
+          .map((dynamic value) => value.toString())
+          .toList(),
+      servings: (map['servings'] as num?)?.toInt() ?? 2,
+      rating: (map['rating'] as num?)?.toDouble() ?? 4.8,
+    );
+  }
 
   final String id;
   final String title;
@@ -88,9 +166,7 @@ class Recipe {
     final hours = totalTimeMinutes ~/ 60;
     final mins = totalTimeMinutes % 60;
 
-    return mins == 0
-        ? '${hours}h'
-        : '${hours}h ${mins}min';
+    return mins == 0 ? '${hours}h' : '${hours}h ${mins}min';
   }
 
   Recipe copyWith({
@@ -144,11 +220,50 @@ class Recipe {
       matchPercentage: matchPercentage ?? this.matchPercentage,
       isFavorite: isFavorite ?? this.isFavorite,
       authorId: authorId ?? this.authorId,
-      ingredientKeywords:
-          ingredientKeywords ?? this.ingredientKeywords,
+      ingredientKeywords: ingredientKeywords ?? this.ingredientKeywords,
       isPublic: isPublic ?? this.isPublic,
     );
   }
+
+  Map<String, Object?> toMap() => <String, Object?>{
+    'authorId': authorId,
+    'creatorId': authorId,
+    'isPublic': isPublic,
+    'title': title,
+    'ingredientKeywords': ingredientKeywords,
+    'description': description,
+    'imageUrl': imageUrl,
+    'prepTimeMinutes': prepTimeMinutes,
+    'cookTimeMinutes': cookTimeMinutes,
+    'calories': calories,
+    'proteinGrams': proteinGrams,
+    'carbsGrams': carbsGrams,
+    'fatGrams': fatGrams,
+    'dietBadges': dietBadges,
+    'category': category,
+    'difficulty': difficulty,
+    'dietTags': dietTags,
+    'fiberGrams': fiberGrams,
+    'allergens': AllergyLabels.correctAll(allergens),
+    'ingredients': ingredients
+        .map(
+          (item) => <String, Object?>{
+            'id': item.ingredient.id,
+            'name': item.ingredient.name,
+            'category': item.ingredient.category.name,
+            'defaultUnit': item.ingredient.defaultUnit,
+            if (item.ingredient.imageUrl != null)
+              'imageUrl': item.ingredient.imageUrl,
+            'quantity': item.quantity,
+            'unit': item.unit,
+            'notes': item.notes,
+          },
+        )
+        .toList(),
+    'instructions': instructions,
+    'servings': servings,
+    'rating': rating,
+  };
 
   @override
   bool operator ==(Object other) =>

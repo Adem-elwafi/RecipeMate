@@ -49,9 +49,9 @@ class StorageService {
     required String fileName,
   }) async {
     final bytes = await file.readAsBytes();
-    if (bytes.length > 900000) {
+    if (bytes.length > 500000) {
       throw Exception(
-        'L’image est trop volumineuse (> 1 Mo). Veuillez choisir une photo plus légère.',
+        'L’image est trop volumineuse (> 500 Ko). Veuillez choisir une photo plus légère.',
       );
     }
     final contentType = _contentType(_extension(file.name));

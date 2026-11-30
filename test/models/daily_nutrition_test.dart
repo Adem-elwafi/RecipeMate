@@ -34,5 +34,23 @@ void main() {
       expect(a, b);
       expect(a == c, isFalse);
     });
+
+    test('toMap, fromMap and dateKeyFor preserve fields', () {
+      expect(DailyNutrition.dateKeyFor(DateTime(2026, 3, 5)), '2026-03-05');
+
+      const nutrition = DailyNutrition(
+        dateKey: '2026-11-30',
+        calories: 650,
+        proteinGrams: 42,
+        carbsGrams: 55,
+        fatGrams: 18,
+        fiberGrams: 9.5,
+        completedRecipes: 2,
+      );
+
+      final map = nutrition.toMap();
+      final parsed = DailyNutrition.fromMap(Map<String, dynamic>.from(map));
+      expect(parsed, nutrition);
+    });
   });
 }

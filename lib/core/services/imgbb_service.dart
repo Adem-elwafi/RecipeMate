@@ -39,6 +39,9 @@ class ImgBBService {
 
   bool get isConfigured => _apiKey.trim().isNotEmpty;
 
+  /// Releases the underlying HTTP client when the provider is disposed.
+  void dispose() => _client.close();
+
   /// Envoie [file] et renvoie une URL HTTPS directement exploitable par
   /// `Image.network` / `NetworkImage`.
   Future<String> uploadImage({required XFile file, String? name}) async {

@@ -21,12 +21,12 @@ class FavoritesService {
 
   Future<void> addFavorite(String recipeId) async {
     final uid = _requireUid();
-    await firestore.setFavorite(uid, recipeId, true);
+    await firestore.setFavorite(uid, recipeId, isFavorite: true);
   }
 
   Future<void> removeFavorite(String recipeId) async {
     final uid = _requireUid();
-    await firestore.setFavorite(uid, recipeId, false);
+    await firestore.setFavorite(uid, recipeId, isFavorite: false);
   }
 
   Future<bool> isFavorite(String recipeId) async {

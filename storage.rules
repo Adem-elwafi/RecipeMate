@@ -2,8 +2,16 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Profile pictures and recipe images: readable by signed-in users,
-    // writable only by signed-in users and limited to small image files.
+    // User-scoped profile pictures and recipe images (`recipe_images/{uid}/{fileName}`).
+    match /{folder}/{uid}/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Legacy single-segment path preserved for backwards compatibility.
     match /{folder}/{fileName} {
       allow read: if request.auth != null;
       allow write: if request.auth != null

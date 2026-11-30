@@ -30,6 +30,7 @@ abstract final class RecipeKeywords {
     'ü': 'u',
     'ÿ': 'y',
     'œ': 'oe',
+    'æ': 'ae',
   };
 
   /// « Épinards frais » devient « epinards frais ».
