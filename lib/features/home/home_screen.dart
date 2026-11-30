@@ -423,7 +423,7 @@ class HomeScreen extends ConsumerWidget {
             children: [
               _CalorieRing(
                 current: nutrition.calories.round(),
-                target: profile.calorieGoal,
+                target: profile.calorieGoal ?? 2100,
               ),
               const SizedBox(width: 18),
               Expanded(
@@ -432,7 +432,7 @@ class HomeScreen extends ConsumerWidget {
                     _macroRow(
                       'Protéines',
                       nutrition.proteinGrams,
-                      profile.proteinGoal,
+                      profile.proteinGoal ?? 135,
                       'g',
                       AppColors.macroProtein,
                     ),
@@ -440,7 +440,7 @@ class HomeScreen extends ConsumerWidget {
                     _macroRow(
                       'Glucides',
                       nutrition.carbsGrams,
-                      profile.carbsGoal,
+                      profile.carbsGoal ?? 210,
                       'g',
                       AppColors.macroCarbs,
                     ),
@@ -448,7 +448,7 @@ class HomeScreen extends ConsumerWidget {
                     _macroRow(
                       'Lipides',
                       nutrition.fatGrams,
-                      profile.fatGoal,
+                      profile.fatGoal ?? 65,
                       'g',
                       AppColors.macroFat,
                     ),
