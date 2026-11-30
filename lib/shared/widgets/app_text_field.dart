@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/core/theme/app_text_styles.dart';
 
 /// Styled text field matching RecipeMate inputs.
@@ -21,7 +22,11 @@ class AppTextField extends StatelessWidget {
     this.validator,
     this.maxLines = 1,
     this.autofocus = false,
+    this.isSearch = false,
   });
+
+  /// Variante barre de recherche (rayon 16, bordure 1px).
+  final bool isSearch;
 
   final TextEditingController? controller;
   final String? hintText;
@@ -39,6 +44,17 @@ class AppTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final radius = isSearch ? 16.0 : 14.0;
+    // Barre de recherche : bordure 1px #E4DFD2 ; champ standard : 1.5px.
+    final idleColor = isDark
+        ? colors.outlineVariant
+        : (isSearch ? AppColors.chipBorder : AppColors.outlineMuted);
+    final idleWidth = isSearch ? 1.0 : 1.5;
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radius),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +82,7 @@ class AppTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTextStyles.caption.copyWith(
-              color: colors.onSurface.withValues(alpha: 0.6),
+              color: colors.onSurfaceVariant,
             ),
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
@@ -76,22 +92,15 @@ class AppTextField extends StatelessWidget {
               horizontal: 16,
               vertical: 14,
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: colors.outlineVariant, width: 1.5),
+            errorStyle: AppTextStyles.badge.copyWith(
+              color: colors.error,
+              fontWeight: FontWeight.w500,
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: colors.outlineVariant, width: 1.5),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: colors.primary, width: 1.5),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: colors.error, width: 1.5),
-            ),
+            border: border(idleColor, idleWidth),
+            enabledBorder: border(idleColor, idleWidth),
+            focusedBorder: border(colors.primary, 1.5),
+            errorBorder: border(colors.error, 1.5),
+            focusedErrorBorder: border(colors.error, 1.5),
           ),
         ),
       ],

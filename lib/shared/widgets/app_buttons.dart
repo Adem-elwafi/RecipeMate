@@ -40,9 +40,13 @@ class PrimaryButton extends StatelessWidget {
                 Icon(icon, size: 18),
                 const SizedBox(width: 8),
               ],
-              Text(
-                label,
-                style: AppTextStyles.button.copyWith(color: colors.onPrimary),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.button,
+                ),
               ),
             ],
           );
@@ -54,6 +58,12 @@ class PrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
+          disabledBackgroundColor: isLoading
+              ? colors.primary
+              : AppColors.disabledBg,
+          disabledForegroundColor: isLoading
+              ? colors.onPrimary
+              : AppColors.disabledText,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24),
           shape: RoundedRectangleBorder(
@@ -111,9 +121,13 @@ class OutlineButtonWidget extends StatelessWidget {
               Icon(icon, size: 18),
               const SizedBox(width: 8),
             ],
-            Text(
-              label,
-              style: AppTextStyles.button.copyWith(color: colors.primary),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.button,
+              ),
             ),
           ],
         ),
@@ -153,6 +167,8 @@ class TonalButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primaryContainer,
           foregroundColor: colors.onPrimaryContainer,
+          disabledBackgroundColor: AppColors.disabledBg,
+          disabledForegroundColor: AppColors.disabledText,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(
@@ -164,13 +180,15 @@ class TonalButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: colors.onPrimaryContainer),
+              Icon(icon, size: 18),
               const SizedBox(width: 8),
             ],
-            Text(
-              label,
-              style: AppTextStyles.tonalButton.copyWith(
-                color: colors.onPrimaryContainer,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.tonalButton,
               ),
             ),
           ],
@@ -208,7 +226,9 @@ class FavoriteButton extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: colors.tertiaryContainer,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? colors.tertiaryContainer
+            : AppColors.favoriteBg,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Material(

@@ -28,13 +28,13 @@ abstract final class AppTextStyles {
 
   static TextStyle get title => GoogleFonts.poppins(
     fontSize: 22,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.3,
   );
 
   static TextStyle get subtitle => GoogleFonts.poppins(
     fontSize: 17,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
 

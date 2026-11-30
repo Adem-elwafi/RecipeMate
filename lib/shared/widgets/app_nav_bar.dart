@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipemate/core/router/app_router.dart';
+import 'package:recipemate/core/theme/app_colors.dart';
 
 /// 5-item bottom navigation bar for RecipeMate.
 /// Material 3 NavigationBar with softGreen pill indicator.
@@ -34,13 +35,29 @@ class AppNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onTap,
-      backgroundColor: colors.surface,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: colors.primaryContainer,
-      destinations: const <NavigationDestination>[
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: isDark ? colors.outlineVariant : AppColors.navBorder,
+          ),
+        ),
+      ),
+      child: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onTap,
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: colors.primaryContainer,
+        indicatorShape: const StadiumBorder(),
+        destinations: _destinations,
+      ),
+    );
+  }
+
+  static const List<NavigationDestination> _destinations =
+      <NavigationDestination>[
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
           selectedIcon: Icon(Icons.home_rounded),
@@ -66,7 +83,5 @@ class AppNavBar extends StatelessWidget {
           selectedIcon: Icon(Icons.person_rounded),
           label: 'Profil',
         ),
-      ],
-    );
-  }
+      ];
 }

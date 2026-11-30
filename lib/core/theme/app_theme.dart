@@ -98,13 +98,17 @@ abstract final class AppTheme {
           vertical: 14,
         ),
         hintStyle: AppTextStyles.caption.copyWith(color: AppColors.textMuted),
+        errorStyle: AppTextStyles.badge.copyWith(
+          color: AppColors.error,
+          fontWeight: FontWeight.w500,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.borderSubtle),
+          borderSide: const BorderSide(color: AppColors.outlineMuted),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.borderSubtle),
+          borderSide: const BorderSide(color: AppColors.outlineMuted),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -114,32 +118,15 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.error, width: 1.5),
         ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        ),
       ),
       switchTheme: _switchTheme(colorScheme),
       checkboxTheme: _checkboxTheme(colorScheme),
       radioTheme: _radioTheme(colorScheme),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colorScheme.surface,
-        elevation: 8,
-        indicatorColor: colorScheme.primaryContainer,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colorScheme.onPrimaryContainer);
-          }
-          return IconThemeData(color: colorScheme.onSurfaceVariant);
-        }),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return AppTextStyles.captionMedium.copyWith(
-              color: colorScheme.onPrimaryContainer,
-              fontWeight: FontWeight.w600,
-            );
-          }
-          return AppTextStyles.caption.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          );
-        }),
-      ),
+      navigationBarTheme: _navigationBarTheme(colorScheme),
       dividerTheme: const DividerThemeData(
         color: AppColors.borderSubtle,
         thickness: 1,
@@ -269,33 +256,44 @@ abstract final class AppTheme {
       switchTheme: _switchTheme(colorScheme),
       checkboxTheme: _checkboxTheme(colorScheme),
       radioTheme: _radioTheme(colorScheme),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colorScheme.surface,
-        elevation: 8,
-        indicatorColor: colorScheme.primaryContainer,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colorScheme.onPrimaryContainer);
-          }
-          return IconThemeData(color: colorScheme.onSurfaceVariant);
-        }),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return AppTextStyles.captionMedium.copyWith(
-              color: colorScheme.onPrimaryContainer,
-              fontWeight: FontWeight.w600,
-            );
-          }
-          return AppTextStyles.caption.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          );
-        }),
-      ),
+      navigationBarTheme: _navigationBarTheme(colorScheme),
       dividerTheme: DividerThemeData(
         color: AppColors.textSecondary.withValues(alpha: 0.35),
         thickness: 1,
         space: 1,
       ),
+    );
+  }
+
+  /// NavigationBar M3 : pastille 60x32 (rayon 16), libellés Inter 12,
+  /// fond surface, sans élévation (bordure haute gérée par `AppNavBar`).
+  static NavigationBarThemeData _navigationBarTheme(ColorScheme colors) {
+    return NavigationBarThemeData(
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 72,
+      indicatorColor: colors.primaryContainer,
+      indicatorShape: const StadiumBorder(),
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return IconThemeData(color: colors.onPrimaryContainer, size: 22);
+        }
+        return IconThemeData(color: colors.onSurfaceVariant, size: 22);
+      }),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final base = AppTextStyles.caption.copyWith(fontSize: 12);
+        if (states.contains(WidgetState.selected)) {
+          return base.copyWith(
+            color: colors.onPrimaryContainer,
+            fontWeight: FontWeight.w700,
+          );
+        }
+        return base.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
+        );
+      }),
     );
   }
 

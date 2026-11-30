@@ -62,6 +62,19 @@ abstract final class AppColors {
   static const Color macroCarbs = orangeAccent;
   static const Color macroFat = greyIcon;
 
+  // Jetons issus de `00 · Design system` (boutons, champs, navigation, anneaux).
+  static const Color trackMuted = Color(
+    0xFFEEE9DD,
+  ); // piste anneau / bord carte
+  static const Color disabledBg = Color(0xFFE7E3D8);
+  static const Color disabledText = Color(0xFF8E9386);
+  static const Color favoriteBg = Color(0xFFFCEFDF);
+  static const Color favoriteOrangeDeep = Color(0xFFC97A22);
+  static const Color tonalText = Color(0xFF3F6233);
+  static const Color navBorder = Color(0xFFECE7DA);
+  static const Color darkBadgeBg = Color(0xFF2F4227);
+  static const Color darkBadgeText = Color(0xFFC4DDA3);
+
   // Thème sombre : conservé pour les écrans autres que l'authentification.
   static const Color darkBackground = Color(0xFF1C1F1A);
   static const Color darkBg = Color(0xFF1C1F1A);

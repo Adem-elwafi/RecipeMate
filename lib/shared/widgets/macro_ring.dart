@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:recipemate/core/theme/app_colors.dart';
 
 /// Circular progress ring displaying nutritional macro intake vs daily target.
 /// Aligned with `docs/design/RecipeMate.html`:
@@ -53,7 +54,9 @@ class MacroRing extends StatelessWidget {
                 child: CircularProgressIndicator(
                   value: 1.0,
                   strokeWidth: strokeWidth,
-                  color: colors.outlineVariant,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? colors.outlineVariant
+                      : AppColors.trackMuted,
                 ),
               ),
               // Active progress

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
+import 'package:recipemate/core/theme/app_text_styles.dart';
 
 /// Styled badge chip used to display diets, categories or tags.
 /// Aligned with `docs/design/RecipeMate.html`:
@@ -43,9 +43,8 @@ class DietBadge extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         label,
-        style: GoogleFonts.inter(
+        style: AppTextStyles.badge.copyWith(
           fontSize: isSmall ? 11 : 12,
-          fontWeight: FontWeight.w600,
           color: effectiveText,
         ),
       ),

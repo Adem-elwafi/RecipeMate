@@ -41,11 +41,13 @@ class RecipeCard extends StatelessWidget {
       width: width,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? colors.outlineVariant : AppColors.trackMuted,
+        ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.onSurface.withValues(alpha: 0.08),
+            color: colors.onSurface.withValues(alpha: 0.10),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -54,7 +56,7 @@ class RecipeCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,26 +65,25 @@ class RecipeCard extends StatelessWidget {
               // Recipe Header with Image & Badges
               Stack(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        height: 120,
-                        width: double.infinity,
-                        child: _RecipeImage(
-                          imageUrl: recipe.imageUrl,
-                          fallbackColor: colors.primaryContainer,
-                          foregroundColor: colors.onPrimaryContainer,
-                        ),
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(19),
+                    ),
+                    child: SizedBox(
+                      height: 120,
+                      width: double.infinity,
+                      child: _RecipeImage(
+                        imageUrl: recipe.imageUrl,
+                        fallbackColor: colors.primaryContainer,
+                        foregroundColor: colors.onPrimaryContainer,
                       ),
                     ),
                   ),
 
                   // Top-left "Healthy" badge
                   Positioned(
-                    top: 14,
-                    left: 14,
+                    top: 8,
+                    left: 8,
                     child: Container(
                       height: 22,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -134,7 +135,7 @@ class RecipeCard extends StatelessWidget {
 
               // Recipe Body Details
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
