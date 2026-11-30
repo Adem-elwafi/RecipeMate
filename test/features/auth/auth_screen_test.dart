@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:recipemate/core/config/app_assets.dart';
+import 'package:recipemate/core/theme/app_colors.dart';
+import 'package:recipemate/core/theme/app_theme.dart';
 import 'package:recipemate/features/auth/auth_screen.dart';
+
 import '../../helpers/svg_asset_finder.dart';
 
 void main() {
@@ -81,6 +84,51 @@ void main() {
       expect(
         find.text('Les mots de passe ne correspondent pas.'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('reste clair même quand le thème sombre est actif', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const AuthScreen(),
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        AppColors.cream,
+      );
+      final fieldTheme = Theme.of(
+        tester.element(fieldWithHint('vous@exemple.com')),
+      );
+      expect(fieldTheme.colorScheme.surface, AppColors.card);
+      expect(fieldTheme.colorScheme.surfaceContainerHighest, AppColors.cream);
+      expect(fieldTheme.colorScheme.primary, AppColors.primary);
+      expect(fieldTheme.colorScheme.onSurface, AppColors.textPrimary);
+      expect(fieldTheme.colorScheme.onSurfaceVariant, AppColors.textSecondary);
+
+      final input = fieldTheme.inputDecorationTheme;
+      expect(input.fillColor, AppColors.card);
+      expect(
+        (input.focusedBorder! as OutlineInputBorder).borderSide.color,
+        AppColors.primary,
+      );
+
+      final googleButton = tester.widget<OutlinedButton>(
+        find.byType(OutlinedButton),
+      );
+      expect(
+        googleButton.style!.foregroundColor!.resolve(<WidgetState>{}),
+        AppColors.textPrimary,
+      );
+      expect(
+        googleButton.style!.side!.resolve(<WidgetState>{})!.color,
+        AppColors.borderSubtle,
       );
     });
 
