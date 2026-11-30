@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recipemate/core/data/recipe_api.dart';
 import 'package:recipemate/core/models/difficulty.dart';
 import 'package:recipemate/core/models/recipe.dart';
@@ -16,11 +16,7 @@ class ExploreState {
     this.maxCalories = 1000,
     this.difficulty,
     this.sort = RecipeSortOption.relevance,
-    this.recentSearches = const <String>[
-      'Poulet',
-      'Salade',
-      'Pâtes',
-    ],
+    this.recentSearches = const <String>['Poulet', 'Salade', 'Pâtes'],
   });
 
   final String query;
@@ -184,7 +180,10 @@ final filteredRecipesProvider = Provider<List<Recipe>>((ref) {
     if (maxPrep != null && recipe.totalTimeMinutes > maxPrep) return false;
     if (recipe.calories > filters.maxCalories) return false;
     final difficulty = filters.difficulty;
-    if (difficulty != null && recipe.difficulty != difficulty) return false;
+    if (difficulty != null &&
+        recipe.difficulty.toLowerCase() != difficulty.label.toLowerCase()) {
+      return false;
+    }
     return true;
   }).toList();
 

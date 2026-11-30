@@ -235,7 +235,7 @@ class RecipeDetailsScreen extends ConsumerWidget {
     final items = <MapEntry<String, String>>[
       MapEntry('Préparation', '${recipe.prepTimeMinutes} min'),
       MapEntry('Cuisson', '${recipe.cookTimeMinutes} min'),
-      MapEntry('Difficulté', recipe.difficulty.label),
+      MapEntry('Difficulté', recipe.difficulty),
       MapEntry('Portions', '$servings'),
     ];
     return Container(

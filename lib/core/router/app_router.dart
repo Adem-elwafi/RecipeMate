@@ -36,6 +36,20 @@ const appShellPaths = <String>[
   '/profile',
 ];
 
+/// Après l'onboarding, on utilise la même logique que le splash (point 10) :
+/// le flag local n'ouvre l'accueil que si la session Firebase est réelle.
+Future<void> _goAfterOnboarding(BuildContext context) async {
+  final destination = await StartupResolver.resolve();
+  if (!context.mounted) {
+    return;
+  }
+  context.go(switch (destination) {
+    SplashDestination.onboarding => '/onboarding',
+    SplashDestination.auth => '/auth',
+    SplashDestination.home => '/',
+  });
+}
+
 /// Central GoRouter configuration for RecipeMate.
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
