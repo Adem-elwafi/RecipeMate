@@ -353,6 +353,7 @@ class _AuthFormState extends ConsumerState<_AuthForm> {
               _AuthField(
                 controller: _nameController,
                 label: 'Nom complet',
+                hintText: 'Votre nom complet',
                 textInputAction: TextInputAction.next,
                 showValidMark: true,
                 validator: (value) => AuthValidators.required(value, 'Le nom'),
@@ -362,6 +363,7 @@ class _AuthFormState extends ConsumerState<_AuthForm> {
             _AuthField(
               controller: _emailController,
               label: 'E-mail',
+              hintText: 'vous@exemple.com',
               prefixIcon: isRegister ? null : Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
@@ -373,6 +375,7 @@ class _AuthFormState extends ConsumerState<_AuthForm> {
               _AuthField(
                 controller: _passwordController,
                 label: 'Mot de passe',
+                hintText: 'Au moins 6 caractères',
                 prefixIcon: isRegister ? null : Icons.lock_outline_rounded,
                 obscureText: _obscurePassword,
                 textInputAction: isRegister
@@ -398,6 +401,7 @@ class _AuthFormState extends ConsumerState<_AuthForm> {
               _AuthField(
                 controller: _confirmController,
                 label: 'Confirmer le mot de passe',
+                hintText: 'Répétez le mot de passe',
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
                 validator: (value) => AuthValidators.confirmation(
@@ -551,6 +555,7 @@ class _AuthField extends StatefulWidget {
     required this.controller,
     required this.label,
     required this.validator,
+    this.hintText,
     this.obscureText = false,
     this.keyboardType,
     this.textInputAction,
@@ -563,6 +568,7 @@ class _AuthField extends StatefulWidget {
 
   final TextEditingController controller;
   final String label;
+  final String? hintText;
   final FormFieldValidator<String> validator;
   final bool obscureText;
   final TextInputType? keyboardType;
@@ -667,8 +673,12 @@ class _AuthFieldState extends State<_AuthField> {
                             state.didChange(value);
                             widget.onChanged?.call(value);
                           },
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             isCollapsed: true,
+                            hintText: widget.hintText,
+                            hintStyle: AppTextStyles.body.copyWith(
+                              color: AppColors.greyIcon,
+                            ),
                             filled: false,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
