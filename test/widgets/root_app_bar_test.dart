@@ -29,7 +29,14 @@ void main() {
     testWidgets('${entry.key} affiche l’en-tête commun RecipeMate', (
       tester,
     ) async {
-      await tester.pumpWidget(MaterialApp(home: entry.value));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            firebaseAvailableProvider.overrideWithValue(false),
+          ],
+          child: MaterialApp(home: entry.value),
+        ),
+      );
 
       expect(find.text('RecipeMate'), findsOneWidget);
       expect(findSvgAsset(appLogoAssetPath), findsOneWidget);
@@ -46,6 +53,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: <Override>[
+            firebaseAvailableProvider.overrideWithValue(false),
             currentUidProvider.overrideWithValue('uid-test'),
             userProfileProvider.overrideWith(
               (ref, uid) => Stream<UserProfile?>.value(profile),

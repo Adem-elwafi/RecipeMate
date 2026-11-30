@@ -8,16 +8,16 @@
     "hash": "7f1cd7eb3f75a1dc85cd37753972a6e2"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\settings.gradle.kts": {
-    "mtime": 1794832254.889627,
-    "hash": "a34513cd87cef855195771f6a457a218"
+    "mtime": 1796039365.4816694,
+    "hash": "ac7d22d6979e34e0b5de8b9ea8adf90b"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\build.gradle.kts": {
-    "mtime": 1794832254.6245244,
-    "hash": "23a56a45953c1d0e90b21682c1c68ef8"
+    "mtime": 1796039365.4574435,
+    "hash": "33ae160b7a9974526cbbab4847dd93c5"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\java\\io\\flutter\\plugins\\GeneratedPluginRegistrant.java": {
-    "mtime": 1794832311.8554022,
-    "hash": "7085e128d571577b756a56edcf071110"
+    "mtime": 1796039526.378716,
+    "hash": "87e5dfe3d7b85d537d43b22b577eceea"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\kotlin\\com\\recipemate\\recipemate\\MainActivity.kt": {
     "mtime": 1794832254.6496143,
@@ -36,16 +36,16 @@
     "hash": "e6366d8685ad56268730656aa0a6e00c"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\AppDelegate.swift": {
-    "mtime": 1791229814.3788962,
-    "hash": "9e1de9c329a3fe4931876063de95132b"
+    "mtime": 1796039365.5033092,
+    "hash": "e5adfaccd4ec719d31a6a7de3dbf5a22"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\GeneratedPluginRegistrant.h": {
     "mtime": 1794832258.2990413,
     "hash": "decb9041b5e91a07e66f4664e5dac408"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\GeneratedPluginRegistrant.m": {
-    "mtime": 1794832311.881112,
-    "hash": "f803e1a502d87f89fc13a2646f6054d0"
+    "mtime": 1796039526.4042542,
+    "hash": "a303d699bfa936e6167d18eb86906f71"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Runner-Bridging-Header.h": {
     "mtime": 1791229814.3902295,
@@ -59,229 +59,569 @@
     "mtime": 1794832255.512371,
     "hash": "24e5d095048eb86c30423f4e04b6e57b"
   },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\firebase_options.dart": {
+    "mtime": 1796039365.626403,
+    "hash": "741d0a78eb66be844f6b59ef0f562aea"
+  },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\main.dart": {
-    "mtime": 1794833222.6839318,
-    "hash": "3f81b421415a85f24c47a00357f58177"
+    "mtime": 1796039365.628402,
+    "hash": "59a826f26258f287afb968c6d5780bd4"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\config\\app_assets.dart": {
+    "mtime": 1796039365.5438063,
+    "hash": "abf5b66fd903133ba88977156c974203"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\config\\app_config.dart": {
+    "mtime": 1796039365.5438063,
+    "hash": "b5336213f3431a8de8ef086ee3541633"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\config\\google_sign_in_config.dart": {
+    "mtime": 1796039365.5448048,
+    "hash": "0e7f967934593820cd14f4c3ad5c87ba"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\data\\mock_data.dart": {
-    "mtime": 1794833222.354573,
-    "hash": "b6ca9b1b56ffa217be7218873f7b1bea"
+    "mtime": 1796039400.8655632,
+    "hash": "9a9917f3fbf3a8c12cc4bfa1165eb0ba"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\data\\recipe_api.dart": {
+    "mtime": 1796040830.175954,
+    "hash": "f1f1143fa41ae7008fa640fcf77f8d4d"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\data\\recipe_database.dart": {
+    "mtime": 1796040570.4647682,
+    "hash": "595f810fa1876aa1025299201023fd5a"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\daily_nutrition.dart": {
+    "mtime": 1796039851.2370276,
+    "hash": "8e9a33154dee109835567255b7155b76"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\difficulty.dart": {
+    "mtime": 1796039365.55077,
+    "hash": "caf8e0a5e9f9a3701f1386ca7d494696"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\fridge_item.dart": {
-    "mtime": 1795342100.2470288,
-    "hash": "095f0c929c43c611f69ac369127ac970"
+    "mtime": 1796039844.4056764,
+    "hash": "c2228d3742c4320bc8606d38bcd95ab2"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\ingredient.dart": {
     "mtime": 1794833222.3674884,
     "hash": "f9f240fa6f4b42ff79ffb707cf6222bc"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\recipe.dart": {
-    "mtime": 1794833222.3709211,
-    "hash": "467fb87bc1b979c2e5407be99150b204"
+    "mtime": 1796039986.6341956,
+    "hash": "42ab1e8d02f69e456d33e1e30ab95a88"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\recipe_collection.dart": {
+    "mtime": 1796039365.5557685,
+    "hash": "72c4959fc604c33372aad703d89cfb78"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\recipe_completion.dart": {
+    "mtime": 1796039859.1661234,
+    "hash": "e745319da2b13a00ec2935b7534d4731"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\reminder.dart": {
+    "mtime": 1796039365.556769,
+    "hash": "e4bce5fbbc77c4f9c63788918f8b703e"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\models\\user_profile.dart": {
-    "mtime": 1794833151.795257,
-    "hash": "ac7783615fa390123a59e1e94add5127"
+    "mtime": 1796039365.5587702,
+    "hash": "a343287ebc4a320c01ef3e1bd8581c25"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\providers\\app_providers.dart": {
+    "mtime": 1796040172.107615,
+    "hash": "8c53bd6e0e9c98aa27e811337315ff7b"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\providers\\theme_provider.dart": {
+    "mtime": 1796039365.560771,
+    "hash": "6d4dbb57bdc1f103f4af9894b400dcd0"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\router\\app_router.dart": {
-    "mtime": 1794934119.4371936,
-    "hash": "394800a0b9f1d6d72af23bbae78c3ef9"
+    "mtime": 1796039385.8835003,
+    "hash": "b1fb257c0d7d24871de662f0e07363b5"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\auth_error_mapper.dart": {
+    "mtime": 1796039427.173445,
+    "hash": "1d18fa6d03e1eb10e9d1757a27433948"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\auth_service.dart": {
+    "mtime": 1796039427.1754448,
+    "hash": "7f8cf557d95addeecd841ed55513e954"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\favorites_service.dart": {
+    "mtime": 1796039883.4679854,
+    "hash": "40550ff2604023e1589e210340c1c60d"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\firebase_service.dart": {
+    "mtime": 1796039427.1778502,
+    "hash": "5237e8c1a46397c0d3334dd1672282b3"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\firestore_service.dart": {
+    "mtime": 1796040004.7768037,
+    "hash": "caaf90489e68721354ad5596673a9f53"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\imgbb_service.dart": {
+    "mtime": 1796039881.9365175,
+    "hash": "e47158f1fa10047cc4a20efdab254e25"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\notification_service.dart": {
+    "mtime": 1796039365.5662873,
+    "hash": "9d77c75f5aff0fe8c4ace72b0eb58d8b"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\preferences_service.dart": {
+    "mtime": 1796039365.5692954,
+    "hash": "62c233f008b2eb8cfe1148ecad163c90"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\startup_resolver.dart": {
+    "mtime": 1796039365.5692954,
+    "hash": "80746b37c7ed57ca7adfcde6caed3de2"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\services\\storage_service.dart": {
+    "mtime": 1796039882.62956,
+    "hash": "4373072c4a7df966492cec1c0c509187"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\theme\\app_colors.dart": {
-    "mtime": 1795340491.367502,
-    "hash": "86cfaf9ba3d3cd545b87e9f2feaa85a2"
+    "mtime": 1796039486.2756178,
+    "hash": "d2860aeb803914b5428843876cd83923"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\theme\\app_text_styles.dart": {
-    "mtime": 1794834694.9842541,
-    "hash": "1beaa52ddec4820b0e9a1cdc8950e395"
+    "mtime": 1796039427.1883154,
+    "hash": "6acbb646d755b2b8a7ff8dde08497d4c"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\theme\\app_theme.dart": {
-    "mtime": 1794834694.9883258,
-    "hash": "0956d60077093f2ad0d366a49e2e8461"
+    "mtime": 1796039427.1916482,
+    "hash": "0199f3a9d4952ec83f562b5c3ec61b55"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\utils\\allergy_labels.dart": {
+    "mtime": 1796039365.578287,
+    "hash": "7c7070c6aa830c32351cb35d10036152"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\utils\\ingredient_matcher.dart": {
+    "mtime": 1796039986.7131133,
+    "hash": "9e4a07d45d42f14951e9aeb9320daf2f"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\utils\\recipe_keywords.dart": {
+    "mtime": 1796039822.636688,
+    "hash": "4ffc2c4abd62acd19c5a6ff6ca57e52e"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\core\\utils\\recipe_lookup.dart": {
+    "mtime": 1796039365.5792904,
+    "hash": "f80a9e59560b2c7fbba5d7bbcdde7982"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\dev\\preview_main.dart": {
+    "mtime": 1796039365.5802877,
+    "hash": "5e06ec26950a948e5b28b0d9efc5a4e4"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\add_recipe\\add_recipe_screen.dart": {
-    "mtime": 1794834694.9915404,
-    "hash": "d3651708bb7aa20794cc024d9a9b74ba"
+    "mtime": 1796039427.194901,
+    "hash": "ee5de8ff366718b53eb1b2985bb524de"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\add_recipe\\utils\\recipe_validators.dart": {
+    "mtime": 1796039365.5842967,
+    "hash": "ecaffe4b4db85a851222fe2e249c1f7a"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\auth\\auth_screen.dart": {
-    "mtime": 1794834694.9947214,
-    "hash": "144598462ef3ba2ba949afa8edad35f7"
+    "mtime": 1796039427.1972275,
+    "hash": "5d29ef36b8b6635922a43465fc197776"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\auth\\utils\\auth_validators.dart": {
+    "mtime": 1796039365.5881526,
+    "hash": "baa3d3fe24814f070a9d99b30d645890"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\collections\\add_to_collections_dialog.dart": {
+    "mtime": 1796039365.588698,
+    "hash": "6fdd0c3dcbffde6852786962384eff33"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\collections\\collections_screen.dart": {
-    "mtime": 1794834694.997448,
-    "hash": "ee5109c68048182344aeb1c4a3d797b9"
+    "mtime": 1796039365.590711,
+    "hash": "00d86d7d782025e3156a79a4092fa1e6"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\cooking_mode\\cooking_mode_screen.dart": {
-    "mtime": 1794834695.0019915,
-    "hash": "b6d37d3dae321f5659a293dc588d7139"
+    "mtime": 1796040781.02265,
+    "hash": "9c52a471925fdedc37493aecdd16bd5f"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\cooking_mode\\step_durations.dart": {
+    "mtime": 1796039365.5947042,
+    "hash": "d1268a0a1c1eaf8e3d8ba3ccefd09244"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\cooking_mode\\controllers\\cooking_controller.dart": {
+    "mtime": 1796040830.3983657,
+    "hash": "f544e86cbdd028a9883dfa855c6bff4c"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\explore\\explore_screen.dart": {
-    "mtime": 1794834695.0047698,
-    "hash": "34d65403cdf500fd83171b392fa22cad"
+    "mtime": 1796040695.2875743,
+    "hash": "8244aa75120a176e4913cc226546e045"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\explore\\controllers\\explore_controller.dart": {
+    "mtime": 1796040646.8289871,
+    "hash": "d0e6b16a6961c863a38d418125035f9d"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\favorites\\favorites_screen.dart": {
-    "mtime": 1794834695.008335,
-    "hash": "950387133549f907c964f62c31fc9bf1"
+    "mtime": 1796039365.5997138,
+    "hash": "332212f007b715a9b9d0d95300c43374"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\fridge\\fridge_screen.dart": {
-    "mtime": 1795342086.1303165,
-    "hash": "fcdb1c7f56e7101513e90ecf8f107c50"
+    "mtime": 1796040508.284307,
+    "hash": "38512a54f7bf26a5f9db4b08409f64d3"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\fridge\\providers\\fridge_provider.dart": {
-    "mtime": 1795340870.2818327,
-    "hash": "7a33c3a8788d35e981e9abf703a7e39d"
+    "mtime": 1796040502.5836987,
+    "hash": "c74d67315fa51faaf6560c40910a694d"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\fridge\\widgets\\fridge_edit_sheet.dart": {
-    "mtime": 1795341046.633248,
-    "hash": "dd056a5d17d63dcfd997da4db423171f"
+    "mtime": 1796039458.3043234,
+    "hash": "0f4f668b57aa5a4017103f456fb665d7"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\fridge\\widgets\\fridge_item_card.dart": {
-    "mtime": 1795358947.5192626,
-    "hash": "9d6cc5f5e9b1784db8a8fea89bc32527"
+    "mtime": 1796039458.3043234,
+    "hash": "f6f1fc48e56d2ee92b094d1d68b3a684"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\fridge\\widgets\\fridge_quick_add_card.dart": {
-    "mtime": 1795340760.70566,
-    "hash": "636b53973a6de1769e6344d7804d993d"
+    "mtime": 1796039458.3053167,
+    "hash": "2ce4298a0029a98bd667648f1b3bef00"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\fridge\\widgets\\fridge_stats_banner.dart": {
-    "mtime": 1795340714.1079662,
-    "hash": "0fcf2967bcd59ea2c35687cbde599c33"
+    "mtime": 1796039458.3063188,
+    "hash": "53431369de6b77093dc58aaeab7442da"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\home\\home_screen.dart": {
-    "mtime": 1794834695.0153894,
-    "hash": "069ff463eb642ce8833ed0b7aea3a831"
+    "mtime": 1796040830.629302,
+    "hash": "60e67e9e8471399c974a94db8c12e1c3"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\home\\controllers\\home_controller.dart": {
+    "mtime": 1796039365.6027052,
+    "hash": "7a43ddab32e68649ea362d183497cbaa"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\onboarding\\onboarding_provider.dart": {
+    "mtime": 1796039365.6057043,
+    "hash": "09e7b72fc54e158b9142ef54bd84520a"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\onboarding\\onboarding_screen.dart": {
-    "mtime": 1794834695.0190368,
-    "hash": "04e277f84b9a4d19eee591187986a4da"
+    "mtime": 1796039365.60771,
+    "hash": "c93e4672da72214489a338c0840e392f"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\onboarding\\splash_screen.dart": {
+    "mtime": 1796039365.6087062,
+    "hash": "25dd4762a31c1740239a1079aaf7c284"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\onboarding\\widgets\\onboarding_illustrations.dart": {
+    "mtime": 1796039427.1999245,
+    "hash": "8f4a608932d46f52cb9657a8f26e2c21"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\playground\\playground_screen.dart": {
-    "mtime": 1795342100.3845782,
-    "hash": "aa38a60042f42c758dd37cc207d91f40"
+    "mtime": 1796040830.6680515,
+    "hash": "f86076c07fe4822661d8c3169d6aef27"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\product\\product_screen.dart": {
-    "mtime": 1795341710.527605,
-    "hash": "6aa7cd402174a1aeef661108327e210f"
+    "mtime": 1796040514.2109127,
+    "hash": "973522231fe80d15673b833d26700cd1"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\product\\models\\scanned_product.dart": {
-    "mtime": 1795340830.0755777,
-    "hash": "dcf8a6b363f745e7b633e70bbafd6570"
+    "mtime": 1796039458.309323,
+    "hash": "f00b6c61591c3b853d6fb54d7a9c27cd"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\product\\providers\\product_provider.dart": {
-    "mtime": 1795340706.9209788,
-    "hash": "3f40b92098be126b686196c9cc3a86fa"
+    "mtime": 1796039458.3141768,
+    "hash": "c2c3fdf22e5c4f8beca75b63dac1fc43"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\product\\services\\open_food_facts_service.dart": {
-    "mtime": 1795340777.2371795,
-    "hash": "2cf8b103d83888bf99b8233535e8f97c"
+    "mtime": 1796039458.3152485,
+    "hash": "e755e80ed804d3d8e6b93f02cc1c19a4"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\profile\\profile_screen.dart": {
-    "mtime": 1794834695.0255816,
-    "hash": "2d086d3caf6f24661e3de735e520f4df"
+    "mtime": 1796040830.781006,
+    "hash": "1016724f73970c8d541ad6caee464aec"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\profile\\settings_screen.dart": {
+    "mtime": 1796040806.8658586,
+    "hash": "c840a6174e2743aad2dacc7abe64d889"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recipe_details\\recipe_details_screen.dart": {
-    "mtime": 1794834695.0274756,
-    "hash": "8faa03706a2d94c91e109208a87fa210"
+    "mtime": 1796040830.8142664,
+    "hash": "01d1a07a4f4c033ae20503785393a6b1"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recipe_details\\recipe_lookup.dart": {
+    "mtime": 1796040718.7196198,
+    "hash": "8dfe824dabde1c1ad98818b56a035ffc"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recipe_details\\controllers\\recipe_details_controller.dart": {
+    "mtime": 1796040719.5511522,
+    "hash": "6d9049a155669ed8b085f1d999f36dda"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\recommendations_screen.dart": {
-    "mtime": 1795341976.1173735,
-    "hash": "54b8495854003d1ba86b844f7c7685ac"
+    "mtime": 1796040556.858612,
+    "hash": "0f63e5fc0190e5a891fb6bc848b4dd95"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\models\\recipe_match_result.dart": {
-    "mtime": 1795341560.6415114,
-    "hash": "b71d8b4557fad953e293687e4cfdfc5b"
+    "mtime": 1796039458.315786,
+    "hash": "3f7b11ccc9c095f7f762f53114200e32"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\providers\\recommendations_provider.dart": {
-    "mtime": 1795341563.5004904,
-    "hash": "e71c9baefe19a7bc354cac07bc5d77da"
+    "mtime": 1796040534.3901272,
+    "hash": "8fa68a34115382be1d5e824c91ed59fc"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\services\\gemini_recipe_service.dart": {
-    "mtime": 1795341709.1680932,
-    "hash": "a78e9d57e1b7486918920708cb08a574"
+    "mtime": 1796040539.5888405,
+    "hash": "38ca3f742e48005157960cfe5340732f"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\services\\matching_service.dart": {
-    "mtime": 1795341685.8947933,
-    "hash": "4b998c698afa27babfbf3cb6b55371b7"
+    "mtime": 1796040537.853455,
+    "hash": "523928310dc066189dbd7046ad1da6f2"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\widgets\\gemini_idea_card.dart": {
-    "mtime": 1795342027.8586695,
-    "hash": "260698c0fba5afec432c90b10d4bfd1f"
+    "mtime": 1796039458.3216646,
+    "hash": "4cb4a6ad9bd1f8a9d70bc39a8d42bbfc"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\widgets\\match_donut.dart": {
-    "mtime": 1795341619.834535,
-    "hash": "e11b860ca229b7756b6262e3dd3c2da9"
+    "mtime": 1796039458.322202,
+    "hash": "fbc7df25dba71c221ef7d17d295f8039"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\recommendations\\widgets\\recipe_match_card.dart": {
-    "mtime": 1795341978.4264703,
-    "hash": "46591a548b17425fbfb9714ced347f8b"
+    "mtime": 1796040552.970575,
+    "hash": "7e439105e352dbea2367168a021ad3de"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\reminders\\reminders_screen.dart": {
+    "mtime": 1796039365.6228366,
+    "hash": "e9be9ff8a684f43fc458bab012019632"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\scanner\\scanner_screen.dart": {
-    "mtime": 1795341276.0045147,
-    "hash": "10d9fdb9867a4005102df782285b2d4b"
+    "mtime": 1796039487.8088384,
+    "hash": "0371f83f7ededcfb5c4a389eae302f93"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\features\\splash\\splash_screen.dart": {
+    "mtime": 1796039365.626403,
+    "hash": "3ee70ad3593adfa55bc59a945f7e23c1"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\app_buttons.dart": {
-    "mtime": 1794834695.0385418,
-    "hash": "0e752c19295a4267d561c1b5bc2de6a3"
+    "mtime": 1796039427.2075715,
+    "hash": "f26911bbb8bcc1b564a4ed37d0a12982"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\app_nav_bar.dart": {
-    "mtime": 1794834695.0415401,
-    "hash": "f47843d9673ba0f2ccfb869ea5e5f981"
+    "mtime": 1796039444.9607863,
+    "hash": "ad565b3318e9ca22a137c5ece92b9e03"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\app_snack_bar.dart": {
+    "mtime": 1796039365.6314032,
+    "hash": "af948e9364c43b51cdb7117400807b42"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\app_text_field.dart": {
-    "mtime": 1794834695.046682,
-    "hash": "52d013421620e85bafcc64727b72adfa"
+    "mtime": 1796039365.633408,
+    "hash": "e4ac07f6ffa0ce257bcbc1ab71ed463a"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\diet_badge.dart": {
-    "mtime": 1794834695.0510957,
-    "hash": "d76c60a2d0a2442360248956c5ef428e"
+    "mtime": 1796039427.213084,
+    "hash": "c4fcd2f2b8ff7c5b8822b715008b2702"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\feature_placeholder.dart": {
-    "mtime": 1794934119.4404767,
-    "hash": "3a6dd4ea6465dc0265bf54fa194bb295"
+    "mtime": 1796040814.7083547,
+    "hash": "b8bc2cc61f4bdd4ca53ddc8680d687a6"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\macro_ring.dart": {
-    "mtime": 1794834695.0555968,
-    "hash": "ea51fd5238bb7650823a9fb917abf26d"
+    "mtime": 1796039427.2180924,
+    "hash": "ecaa7a4bd8aab5fbbc76f55d50b34d6d"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\match_bar.dart": {
-    "mtime": 1794834695.0589166,
-    "hash": "a42592a370562d4125f7d23202921c9a"
+    "mtime": 1796039427.2200918,
+    "hash": "f8f7b940a97d1dce0cf0a7c8a2f74cf4"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\recipemate_app_bar.dart": {
+    "mtime": 1796039365.638402,
+    "hash": "433d962462611714e26a732e5aa99685"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\recipe_card.dart": {
-    "mtime": 1794834695.0623465,
-    "hash": "7b44b0708eef803c7a92dc28ec007d07"
+    "mtime": 1796039427.223697,
+    "hash": "02040879243136884056bab40b3a22c4"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\lib\\shared\\widgets\\secondary_app_bar.dart": {
+    "mtime": 1796039365.6394036,
+    "hash": "2767e00f5ab257dff414ddd27c0273eb"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widget_test.dart": {
-    "mtime": 1794834695.0669646,
-    "hash": "d39a929e285ac14c6291c48150b3656d"
+    "mtime": 1796041038.5090868,
+    "hash": "38f0b1119e59b0b50f48587e8c3d1b4b"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\allergy_labels_test.dart": {
+    "mtime": 1796039365.6444037,
+    "hash": "7eab747c1a5d4f4089bdd3c3b48bdfaa"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\app_providers_test.dart": {
+    "mtime": 1796040047.2859154,
+    "hash": "b214459f19799acd744e1d5d00fcb5be"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\favorites_service_test.dart": {
+    "mtime": 1796039365.6464038,
+    "hash": "91a8f49b82b91b29c737a462eb213d72"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\ingredient_matcher_test.dart": {
+    "mtime": 1796040047.2941809,
+    "hash": "b8185895369f0a21228d6e08f3537a9a"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\recipe_keywords_test.dart": {
+    "mtime": 1796039365.6464038,
+    "hash": "8527038fd380fba92447efd5f6730e61"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\recipe_lookup_test.dart": {
+    "mtime": 1796039365.6474023,
+    "hash": "eb465a998f2247fa47ede0fa8afcb382"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\reminder_test.dart": {
+    "mtime": 1796039365.6474023,
+    "hash": "d5d817317f6f1acd2ad8bc1ededa2446"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\data\\recipe_api_test.dart": {
+    "mtime": 1796041080.6225529,
+    "hash": "71e7349d6c9fc2c143e553b8e309ec03"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\data\\recipe_database_test.dart": {
+    "mtime": 1796039365.6454022,
+    "hash": "343b65c017735d93646a5ddf52af4ea7"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\services\\imgbb_service_test.dart": {
+    "mtime": 1796039427.2246978,
+    "hash": "bc8ee1c82af733b8380ce3649887d31a"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\services\\storage_service_test.dart": {
+    "mtime": 1796040136.469392,
+    "hash": "33341f928e1e300bfb580681ce8de5d0"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\core\\theme\\app_theme_test.dart": {
+    "mtime": 1796039427.2257,
+    "hash": "bb23415b499b23e3373deed81ede5d2b"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\molka_controllers_test.dart": {
+    "mtime": 1796041080.683623,
+    "hash": "0e0fdd8a3d8212124c43b939cdbc9e5f"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\recipe_match_test.dart": {
+    "mtime": 1796039365.6564033,
+    "hash": "510ec657ec032c29a13695bf3cd071ef"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\add_recipe\\add_recipe_screen_test.dart": {
+    "mtime": 1796039365.6484036,
+    "hash": "fd8cb9abef515e708176b401a2231a44"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\add_recipe\\recipe_validators_test.dart": {
+    "mtime": 1796039365.6484036,
+    "hash": "a02ba1f5c41ce1b5c2b0344dca2f62e7"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\auth\\auth_error_mapper_test.dart": {
+    "mtime": 1796039427.2276998,
+    "hash": "8f051f85b8e130879e15eacb62f61b90"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\auth\\auth_screen_test.dart": {
+    "mtime": 1796039427.2308953,
+    "hash": "ec6b083ff8d4ee10ae3587b29cc501dc"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\auth\\auth_validators_test.dart": {
+    "mtime": 1796039365.6504035,
+    "hash": "4837519776a0904f6c844f6a6cf6ab32"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\collections\\collections_creation_test.dart": {
+    "mtime": 1796039365.6524026,
+    "hash": "7cb3fe2b0dc3ea39597e99643bc5cd00"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\collections\\collections_screen_test.dart": {
+    "mtime": 1796039365.6524026,
+    "hash": "8ae019c16f9fbc9ffd1dc4fa443fedcb"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\favorites\\favorites_screen_test.dart": {
+    "mtime": 1796039365.6534023,
+    "hash": "f4f560b13d45117a4eaf251535a98ded"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\fridge\\fridge_test.dart": {
-    "mtime": 1795358957.4455657,
-    "hash": "35d436c89875fcb0ab09b95339e99948"
+    "mtime": 1796039458.3280683,
+    "hash": "e187963f85b93a7193c2d39a4b86b6e2"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\onboarding\\onboarding_screen_test.dart": {
+    "mtime": 1796039427.233587,
+    "hash": "828b0654bbebb8e1688b50e9ba5d4360"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\product\\open_food_facts_service_test.dart": {
-    "mtime": 1795340831.5098946,
-    "hash": "a2aac5f89cbe912f2bce936479d64cc8"
+    "mtime": 1796039458.3291748,
+    "hash": "6ebcbc34755d1016cc0716471eadc4a7"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\product\\product_screen_test.dart": {
-    "mtime": 1795341650.9521415,
-    "hash": "48191a310e08516f08ef7f478470b3fd"
+    "mtime": 1796039458.3302815,
+    "hash": "a36edfc571e5b6edb42de70d0f5c006f"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\profile\\profile_screen_test.dart": {
+    "mtime": 1796039427.236609,
+    "hash": "c2d22c78b36ba19570b0d5ead3ea0749"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\profile\\settings_screen_test.dart": {
+    "mtime": 1796039365.6554039,
+    "hash": "7e66c713a450169580b5e14762d69f38"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\recommendations\\matching_service_test.dart": {
-    "mtime": 1795341983.731578,
-    "hash": "231506ad365df48237d3a7b1fb09870c"
+    "mtime": 1796039458.3313537,
+    "hash": "b555b12b281a3a439731ce840fb15947"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\scanner\\scanner_screen_test.dart": {
-    "mtime": 1795341279.1276805,
-    "hash": "2da86430a4c3a483032372b34912e1ea"
+    "mtime": 1796039458.3319135,
+    "hash": "8d6635a36bc7e83d58ece712b1adaccb"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\features\\splash\\splash_screen_test.dart": {
+    "mtime": 1796039427.2388206,
+    "hash": "a3ae28563f03907cf0e57e8c521658f1"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\helpers\\svg_asset_finder.dart": {
+    "mtime": 1796039365.6574042,
+    "hash": "4a8cb970edd7bd25322038eacce308a7"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\daily_nutrition_test.dart": {
+    "mtime": 1796040047.2696834,
+    "hash": "794b666d43f4f767780882fb2ecb2eea"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\difficulty_test.dart": {
+    "mtime": 1796041075.2307277,
+    "hash": "b39384ed9e9efd0270e1441e8a9eb0bf"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\fridge_item_test.dart": {
-    "mtime": 1794832911.6796784,
-    "hash": "51320335d545d95f9cab9d175fa16fbe"
+    "mtime": 1796040076.0713663,
+    "hash": "67fd5eba77ad636a7d9b93931c62dec5"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\ingredient_test.dart": {
+    "mtime": 1796039365.6594043,
+    "hash": "72f3ab5d0bcbb15e6b07ae7e455b4ab0"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\recipe_collection_test.dart": {
+    "mtime": 1796039365.6598606,
+    "hash": "a203847036727c28c3a56d9a5dc3789c"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\recipe_completion_test.dart": {
+    "mtime": 1796040020.5495112,
+    "hash": "acd81a12df6de8c034d7d9cc2118a29a"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\recipe_test.dart": {
-    "mtime": 1794833222.7562003,
-    "hash": "3eb343b4402c19ed2268ee06f1c68ead"
+    "mtime": 1796040085.868925,
+    "hash": "f4b5e873a668a2dc0b9bd7e44df12f9b"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\models\\user_profile_test.dart": {
+    "mtime": 1796039365.6628666,
+    "hash": "e94d9bb14f9ef97a8cb9d8728854fcf0"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\app_bars_test.dart": {
+    "mtime": 1796039427.2415645,
+    "hash": "9d731bd91cb696eab0db36da2d59b3a2"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\app_nav_bar_test.dart": {
+    "mtime": 1796041039.122009,
+    "hash": "c2b70b37ea67bacd2c52539bdd6d4ebb"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\app_snack_bar_test.dart": {
+    "mtime": 1796039365.6673234,
+    "hash": "7a24be8ef17b8b03e6491a0d89299b5c"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\back_navigation_test.dart": {
+    "mtime": 1796039365.6673234,
+    "hash": "be65017b1d16a9f2cd1706c787a0a7f8"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\cooking_mode_completion_test.dart": {
+    "mtime": 1796041080.7886226,
+    "hash": "3f66319acdb4a3a9257bc5fad555c22c"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\explore_screen_test.dart": {
+    "mtime": 1796041080.7906976,
+    "hash": "0911720f28c325f7cefd5eb78dc8377d"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\match_bar_test.dart": {
     "mtime": 1794833222.7741997,
@@ -291,9 +631,21 @@
     "mtime": 1794833222.7794878,
     "hash": "5b9e46d24df9d19ce9f643ecd4c15680"
   },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\recipe_details_screen_test.dart": {
+    "mtime": 1796039365.6683216,
+    "hash": "a8832a0ec1008705d78c0fd506e7acfc"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\root_app_bar_test.dart": {
+    "mtime": 1796041037.0753748,
+    "hash": "23064f42ac835431cb17bde2a46a0a1c"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\test\\widgets\\shared_components_test.dart": {
+    "mtime": 1796041080.8052094,
+    "hash": "d3b0d9024ec0f610c14704ea41651c92"
+  },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\windows\\flutter\\generated_plugin_registrant.cc": {
-    "mtime": 1794832258.2919915,
-    "hash": "a8f91348d8d9090f22ec69d597c41e1f"
+    "mtime": 1796039526.3887293,
+    "hash": "5e5667ad96874710533dfd4b1116978e"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\windows\\flutter\\generated_plugin_registrant.h": {
     "mtime": 1794832258.2909915,
@@ -347,17 +699,25 @@
     "mtime": 1794832453.3925433,
     "hash": "040fe55b9f2506bc3ca6603e1fb25c91"
   },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\devtools_options.yaml": {
+    "mtime": 1796039427.1684418,
+    "hash": "1b16e156b9f8b9f43ca52a78a6f72e80"
+  },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\pubspec.yaml": {
-    "mtime": 1794832411.928158,
-    "hash": "765bec6b082d4b209cf0414470696120"
+    "mtime": 1796039365.643403,
+    "hash": "d5201b52c937b99cc16f8521f1ab81ee"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\README.md": {
-    "mtime": 1794832469.2747316,
-    "hash": "e7f42003d7726fc062c500405f952e47"
+    "mtime": 1796039427.1684418,
+    "hash": "6d2a6640c498886c6ff540cbe8927a2c"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\graphify-out\\converted\\RecipeMate_Plan_de_travail_d57f511d.md": {
-    "mtime": 1795358993.336332,
+    "mtime": 1796041138.1722577,
     "hash": "0c003ef808867a4f7096b4e3bfc6bfb0"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\docs\\guide_presentation_open_food_facts.md": {
+    "mtime": 1795450448.1363208,
+    "hash": "37ca95125a677bc32a6c1c3596e011ed"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\docs\\design\\RecipeMate.html": {
     "mtime": 1794302885.3213725,
@@ -383,85 +743,157 @@
     "mtime": 1791229814.4342387,
     "hash": "028602ab9754bffe716659ada7590d29"
   },
-  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-hdpi\\ic_launcher.png": {
-    "mtime": 1791229814.365407,
-    "hash": "13e9c72ec37fac220397aa819fa1ef2d"
-  },
-  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-mdpi\\ic_launcher.png": {
-    "mtime": 1791229814.3664024,
-    "hash": "6270344430679711b81476e29878caa7"
-  },
-  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-xhdpi\\ic_launcher.png": {
-    "mtime": 1791229814.367403,
-    "hash": "a0a8db5985280b3679d99a820ae2db79"
-  },
-  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-xxhdpi\\ic_launcher.png": {
-    "mtime": 1791229814.3686047,
-    "hash": "afe1b655b9f32da22f9a4301bb8e6ba8"
-  },
-  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-xxxhdpi\\ic_launcher.png": {
-    "mtime": 1791229814.3686047,
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\drawable\\app_logo.png": {
+    "mtime": 1796039365.4666603,
     "hash": "57838d52c318faff743130c3fcfae0c6"
   },
-  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-1024x1024@1x.png": {
-    "mtime": 1794316846.181744,
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\drawable-hdpi\\splash_logo.png": {
+    "mtime": 1796039365.4606633,
+    "hash": "5438c9ca225d0d667dfedf3a71e78376"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\drawable-mdpi\\splash_logo.png": {
+    "mtime": 1796039365.461664,
+    "hash": "16bc891b5a565e5441accaf6f553ee31"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\drawable-xhdpi\\splash_logo.png": {
+    "mtime": 1796039365.4646626,
+    "hash": "20567a73ca4fe3b5d27f7cfab29b51f6"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\drawable-xxhdpi\\splash_logo.png": {
+    "mtime": 1796039365.4656613,
+    "hash": "02812ab3849a4f90c2b20d024c7c4a62"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\drawable-xxxhdpi\\splash_logo.png": {
+    "mtime": 1796039365.4656613,
+    "hash": "8f43191bee077c03c9c94401647c7955"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-hdpi\\ic_launcher.png": {
+    "mtime": 1796039365.470661,
+    "hash": "06ca2c2c76ec8a16e7726f42f96713ad"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-mdpi\\ic_launcher.png": {
+    "mtime": 1796039365.4726703,
+    "hash": "1d9db9ce012ce98367e3942742447eca"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-xhdpi\\ic_launcher.png": {
+    "mtime": 1796039365.474667,
+    "hash": "0cf691eaa28c72772686ad7122c6d2ee"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-xxhdpi\\ic_launcher.png": {
+    "mtime": 1796039365.4766629,
+    "hash": "358f84eebdecede6e29725f691eaf9eb"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\android\\app\\src\\main\\res\\mipmap-xxxhdpi\\ic_launcher.png": {
+    "mtime": 1796039365.4796612,
+    "hash": "f9dd60b364e5c906c34515eeaac39ad9"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\assets\\icon\\icon.png": {
+    "mtime": 1796039365.4826608,
+    "hash": "1ddf3c2974861734f36d9c62ad334003"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\assets\\icon\\splash_logo.png": {
+    "mtime": 1796039365.4836617,
+    "hash": "be08249d59032eedcd40ef49549b37d3"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\assets\\images\\app_logo.png": {
+    "mtime": 1796039365.4856648,
     "hash": "c785f8932297af4acd5f5ccb7630f01c"
   },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\assets\\images\\recipemate_logo.svg": {
+    "mtime": 1796039365.4856648,
+    "hash": "21523128d0321d932e1addf9339dbc8c"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\assets\\images\\recipemate_logo_green.svg": {
+    "mtime": 1796039365.4856648,
+    "hash": "d1d2085f8e98a2c30d4aad5fe3a6addb"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\assets\\images\\recipemate_mark.svg": {
+    "mtime": 1796039365.486661,
+    "hash": "cedc63a54b4af6681e6eb4423c6cc1c1"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-1024x1024@1x.png": {
+    "mtime": 1796039365.5083058,
+    "hash": "afe47a483772273e9b9f10cb835c3b87"
+  },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-20x20@1x.png": {
-    "mtime": 1794316846.2058964,
-    "hash": "a2f8558fb1d42514111fbbb19fb67314"
+    "mtime": 1796039365.5102987,
+    "hash": "95127b889babc22a5b44387891f1ae52"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-20x20@2x.png": {
-    "mtime": 1794316845.7339394,
-    "hash": "2247a840b6ee72b8a069208af170e5b1"
+    "mtime": 1796039365.512298,
+    "hash": "54885b2b76017087be5cca18602661d7"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-20x20@3x.png": {
-    "mtime": 1794316846.2350209,
-    "hash": "1b3b1538136316263c7092951e923e9d"
+    "mtime": 1796039365.5152974,
+    "hash": "5f9b22402c532f15e7c49851bc0a3113"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-29x29@1x.png": {
-    "mtime": 1794316846.3075984,
-    "hash": "be8887071dd7ec39cb754d236aa9584f"
+    "mtime": 1796039365.5173006,
+    "hash": "970f243d7e33d4ca9c223b9492e46451"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-29x29@2x.png": {
-    "mtime": 1794316844.8584664,
-    "hash": "043119ef4faa026ff82bd03f241e5338"
+    "mtime": 1796039365.5192988,
+    "hash": "501b4459ebd89ff4658d7b90571ca408"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-29x29@3x.png": {
-    "mtime": 1794316846.21595,
-    "hash": "2b1452c4c1bda6177b4fbbb832df217f"
+    "mtime": 1796039365.521307,
+    "hash": "c4a653c5a9264dffbee216e32c9c3585"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-40x40@1x.png": {
-    "mtime": 1794316844.9123313,
-    "hash": "2247a840b6ee72b8a069208af170e5b1"
+    "mtime": 1796039365.5233018,
+    "hash": "54885b2b76017087be5cca18602661d7"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-40x40@2x.png": {
-    "mtime": 1794316846.2694228,
-    "hash": "8245359312aea1b0d2412f79a07b0ca5"
+    "mtime": 1796039365.525299,
+    "hash": "487a0ea64d22b7410214d9156a433292"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-40x40@3x.png": {
-    "mtime": 1794316844.9408543,
-    "hash": "5b3c0902200ce596e9848f22e1f0fe0e"
+    "mtime": 1796039365.5272982,
+    "hash": "4e708b9f630df660a0ab582ebcd41189"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-50x50@1x.png": {
+    "mtime": 1796039365.5283065,
+    "hash": "df462dbe895d22fea9fccc4c6748f8c4"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-50x50@2x.png": {
+    "mtime": 1796039365.5283065,
+    "hash": "cd0139051ab0dd42a6a21a650c699270"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-57x57@1x.png": {
+    "mtime": 1796039365.5293002,
+    "hash": "aaf2e0411376a15e8f5bdc2a54baf0cd"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-57x57@2x.png": {
+    "mtime": 1796039365.5293002,
+    "hash": "552e504c3f036e78ed311e1897c62079"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-60x60@2x.png": {
-    "mtime": 1794316845.978011,
-    "hash": "5b3c0902200ce596e9848f22e1f0fe0e"
+    "mtime": 1796039365.5323014,
+    "hash": "4e708b9f630df660a0ab582ebcd41189"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-60x60@3x.png": {
-    "mtime": 1794316844.8479457,
-    "hash": "e419d22a37bc40ba185aca1acb6d4ac6"
+    "mtime": 1796039365.534014,
+    "hash": "65c4eeacf69a5e6acd2e722a45336686"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-72x72@1x.png": {
+    "mtime": 1796039365.534014,
+    "hash": "30561b080734989621b5c1d7705ffb10"
+  },
+  "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-72x72@2x.png": {
+    "mtime": 1796039365.5350206,
+    "hash": "fd08eff7128e801b97c0e4add79fcd50"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-76x76@1x.png": {
-    "mtime": 1794316845.7068381,
-    "hash": "36c0d7a7132bdde18898ffdfcfcdc4d2"
+    "mtime": 1796039365.5370202,
+    "hash": "f5fcd6a8174466523254f4cb51491d0d"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-76x76@2x.png": {
-    "mtime": 1794316846.325181,
-    "hash": "643842917530acf4c5159ae851b0baf2"
+    "mtime": 1796039365.53902,
+    "hash": "734a7e3c53a1b777a33f2e4f1a02cb1a"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\AppIcon.appiconset\\Icon-App-83.5x83.5@2x.png": {
-    "mtime": 1794316846.255046,
-    "hash": "665cb5e3c5729da6d639d26eff47a503"
+    "mtime": 1796039365.5410223,
+    "hash": "4e3ba67c6fcaf1e11300bbb0d1ae618c"
   },
   "C:\\Users\\Adem\\Desktop\\RecipeMate\\ios\\Runner\\Assets.xcassets\\LaunchImage.imageset\\LaunchImage.png": {
     "mtime": 1794316844.8326879,

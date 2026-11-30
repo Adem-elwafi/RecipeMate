@@ -4,6 +4,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
+import 'package:recipemate/core/router/app_router.dart';
+import 'package:recipemate/features/splash/splash_screen.dart';
 import 'package:recipemate/main.dart';
 
 class _TestHttpOverrides extends HttpOverrides {
@@ -175,17 +179,34 @@ class _MockHttpClientResponse extends Stream<List<int>>
 
 void main() {
   setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
     HttpOverrides.global = _TestHttpOverrides();
   });
 
   tearDownAll(() {
+    GoogleFonts.config.allowRuntimeFetching = true;
     HttpOverrides.global = null;
   });
 
   testWidgets('App root smoke test renders without crash', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: RecipeMateApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          firebaseAvailableProvider.overrideWithValue(false),
+        ],
+        child: const RecipeMateApp(),
+      ),
+    );
 
-    // Initial frame renders the Molka dashboard
+    // Initial route is /splash
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('RecipeMate'), findsOneWidget);
+
+    // Navigate directly to the home shell (cancelling the 6s splash timer)
+    appRouter.go('/');
+    await tester.pumpAndSettle();
+
+    // Home shell renders the dashboard & bottom navigation bar
     expect(find.text('Bonjour, Adem !'), findsOneWidget);
     expect(find.text('Recette du jour'), findsWidgets);
     expect(find.text('Accueil'), findsWidgets);

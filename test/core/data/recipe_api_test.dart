@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -49,25 +49,14 @@ class _FakeClient extends http.BaseClient {
                 'calories': 420,
                 'proteinGrams': 34,
                 'ingredients': [
-                  {
-                    'ingredientId': 'ing_chicken',
-                    'quantity': 200,
-                    'unit': 'g',
-                  },
-                  {
-                    'ingredientId': 'ing_feta',
-                    'quantity': 80,
-                    'unit': 'g',
-                  },
+                  {'ingredientId': 'ing_chicken', 'quantity': 200, 'unit': 'g'},
+                  {'ingredientId': 'ing_feta', 'quantity': 80, 'unit': 'g'},
                 ],
                 'instructions': ['Couper le poulet.', 'Faire dorer.'],
               },
             ],
           })
         : 'erreur';
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(body)),
-      statusCode,
-    );
+    return http.StreamedResponse(Stream.value(utf8.encode(body)), statusCode);
   }
 }

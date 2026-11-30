@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/router/app_router.dart';
 import 'package:recipemate/shared/widgets/app_nav_bar.dart';
 
 void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  tearDownAll(() => GoogleFonts.config.allowRuntimeFetching = true);
+
   group('AppNavBar', () {
     test('selectedIndex follows the current location', () {
       expect(
@@ -38,8 +43,14 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        ProviderScope(child: MaterialApp.router(routerConfig: appRouter)),
+        ProviderScope(
+          overrides: <Override>[
+            firebaseAvailableProvider.overrideWithValue(false),
+          ],
+          child: MaterialApp.router(routerConfig: appRouter),
+        ),
       );
+      appRouter.go('/');
       await tester.pumpAndSettle();
 
       int selectedIndex() =>

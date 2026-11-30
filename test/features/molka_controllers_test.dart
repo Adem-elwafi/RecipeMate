@@ -21,25 +21,28 @@ void main() {
 
   setUp(() {
     container = ProviderContainer(
-      overrides: [
-        recipeApiProvider.overrideWithValue(const _FakeRecipeApi()),
-      ],
+      overrides: [recipeApiProvider.overrideWithValue(const _FakeRecipeApi())],
     );
   });
   tearDown(() => container.dispose());
 
   group('ExploreController', () {
-    test('filters recipes by a normalised French query when search is active', () async {
-      expect(container.read(filteredRecipesProvider), isEmpty);
+    test(
+      'filters recipes by a normalised French query when search is active',
+      () async {
+        expect(container.read(filteredRecipesProvider), isEmpty);
 
-      container.read(exploreControllerProvider.notifier).setQuery('poulet');
-      await container.read(searchRecipesProvider.future);
-      expect(container.read(filteredRecipesProvider).length, 1);
+        container.read(exploreControllerProvider.notifier).setQuery('poulet');
+        await container.read(searchRecipesProvider.future);
+        expect(container.read(filteredRecipesProvider).length, 1);
 
-      container.read(exploreControllerProvider.notifier).setQuery('vegetarien');
-      await container.read(searchRecipesProvider.future);
-      expect(container.read(filteredRecipesProvider).length, 3);
-    });
+        container
+            .read(exploreControllerProvider.notifier)
+            .setQuery('vegetarien');
+        await container.read(searchRecipesProvider.future);
+        expect(container.read(filteredRecipesProvider).length, 3);
+      },
+    );
 
     test('returns an empty list for contradictory diets', () async {
       container.read(exploreControllerProvider.notifier).setQuery('a');
