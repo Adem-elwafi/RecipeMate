@@ -105,4 +105,5 @@ abstract final class AppColors {
   static const Color scannerMockBgDark = Color(0xFF2A2C27);
   static const Color scannerMockCard = Color(0xFFF4F1E8);
   static const Color scannerMockBar = Color(0xFFDDD8CB);
+  static const Color cookingInstructionText = Color(0xFF3C4137);
 }
