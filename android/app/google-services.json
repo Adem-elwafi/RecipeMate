@@ -12,7 +12,20 @@
           "package_name": "com.recipemate.recipemate"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1094817134596-0fiso7bqk1lsrqrhodo962tt6sd1v33g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.recipemate.recipemate",
+            "certificate_hash": "87a7cc28664f21c22f5f0c14f1f93737ed8e0f5e"
+          }
+        },
+        {
+          "client_id": "1094817134596-vsocadvjpv8pqqe4b9lhmbraoih84hd2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBPCYob36ypKMK8KGzIvu9RsiY3GEPd9D4"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1094817134596-vsocadvjpv8pqqe4b9lhmbraoih84hd2.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1094817134596-f1punk70vibluskth5o01eaj978ac0nf.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.recipemate.recipemate"
+              }
+            }
+          ]
         }
       }
     }
