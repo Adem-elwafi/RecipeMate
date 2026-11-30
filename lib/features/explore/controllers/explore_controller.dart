@@ -17,7 +17,11 @@ class ExploreState {
     this.maxCalories = 1000,
     this.difficulty,
     this.sort = RecipeSortOption.relevance,
-    this.recentSearches = const <String>['Poulet', 'Salade', 'Pâtes'],
+    this.recentSearches = const <String>[
+      'Salade grecque',
+      'Brunch',
+      'Sans gluten',
+    ],
   });
 
   final String query;
@@ -140,11 +144,13 @@ class SearchSuggestion {
     required this.label,
     required this.type,
     this.recipeId,
+    this.imageUrl,
   });
 
   final String label;
   final String type;
   final String? recipeId;
+  final String? imageUrl;
 }
 
 /// Recipes matching the current query and filters across the unified catalog
@@ -238,6 +244,7 @@ final searchSuggestionsProvider = Provider<List<SearchSuggestion>>((ref) {
           label: recipe.title,
           type: 'Recette',
           recipeId: recipe.id,
+          imageUrl: recipe.imageUrl,
         ),
       );
     }

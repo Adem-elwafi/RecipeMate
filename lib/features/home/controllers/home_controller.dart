@@ -12,7 +12,7 @@ const homeCategories = <String>[
 
 /// Local UI state for the dashboard category selector.
 class HomeState {
-  const HomeState({this.selectedCategory});
+  const HomeState({this.selectedCategory = 'Healthy'});
 
   final String? selectedCategory;
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +10,6 @@ import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/core/theme/app_text_styles.dart';
 import 'package:recipemate/features/explore/controllers/explore_controller.dart';
-import 'package:recipemate/shared/widgets/recipemate_app_bar.dart';
 
 const dietFilters = <String>[
   'Végétarien',
@@ -24,7 +24,7 @@ const popularSearches = <String>[
   'Petit-déjeuner protéiné',
   'Recettes 15 min',
   'Couscous léger',
-  'Cuisine de la semaine',
+  'Batch cooking',
 ];
 
 const sortLabels = <RecipeSortOption, String>{
@@ -34,7 +34,9 @@ const sortLabels = <RecipeSortOption, String>{
   RecipeSortOption.calories: 'Calories',
 };
 
-/// Search, filters, sorting and empty states. Owned by Molka.
+/// Search, filters, sorting and empty states. Owned by Molka. Aligned with
+/// `05 · Explorer & recherche` and `05 · Explorer – aucun résultat` of
+/// `RecipeMate.html`.
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
@@ -44,7 +46,8 @@ class ExploreScreen extends ConsumerStatefulWidget {
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _searchController = TextEditingController();
-  bool _advancedOpen = false;
+  final _searchFocus = FocusNode();
+  bool _advancedOpen = true;
   int _servings = 2;
 
   @override
@@ -56,12 +59,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       if (ref.read(exploreControllerProvider).query != query) {
         ref.read(exploreControllerProvider.notifier).setQuery(query);
       }
+      // Met à jour le bouton « effacer ».
+      if (mounted) setState(() {});
+    });
+    _searchFocus.addListener(() {
+      if (mounted) setState(() {});
     });
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -75,75 +84,106 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final hasQuery = filters.query.trim().isNotEmpty;
     final recipes = ref.watch(filteredRecipesProvider);
     final favoriteIds = ref.watch(favoriteIdsSetProvider);
+    final topPadding = math.max(56.0, MediaQuery.paddingOf(context).top + 12);
+
+    final isLoading = results.isLoading && recipes.isEmpty;
+    final hasError = results.hasError && recipes.isEmpty;
+    final isEmptyResult =
+        hasQuery && !isLoading && !hasError && recipes.isEmpty;
+
+    final title = Text(
+      'Explorer',
+      style: AppTextStyles.titleLarge.copyWith(
+        letterSpacing: 0,
+        color: colors.onSurface,
+      ),
+    );
+
+    if (isEmptyResult) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, topPadding, 20, 24),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title,
+                    const SizedBox(height: 18),
+                    _searchField(context, controller, hasClearButton: false),
+                    const SizedBox(height: 18),
+                    _activeFilterPills(context, filters, controller),
+                  ],
+                ),
+              ),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(40, 0, 40, 24),
+                child: _emptyState(context, filters.query, controller),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: const RecipeMateAppBar(),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Explorer',
-                style: AppTextStyles.titleLarge.copyWith(
-                  color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _searchField(context, controller),
-              if (hasQuery && suggestions.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _suggestions(context, suggestions, controller),
-              ],
-              if (!hasQuery) ...[
-                const SizedBox(height: 24),
-                _recentSearches(context, filters.recentSearches, controller),
-                const SizedBox(height: 20),
-                _popularSearches(context, controller),
-              ],
-              if (filters.category != null) ...[
-                const SizedBox(height: 20),
-                _activeCategory(context, filters.category!, controller),
-              ],
-              const SizedBox(height: 22),
-              _dietFilters(context, filters.selectedDiets, controller),
-              const SizedBox(height: 18),
-              _advancedFilters(context, filters, controller),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, topPadding, 20, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            title,
+            const SizedBox(height: 20),
+            _searchField(context, controller),
+            if (hasQuery && suggestions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _suggestions(context, suggestions, filters.query, controller),
+            ],
+            const SizedBox(height: 20),
+            _recentAndPopular(context, filters.recentSearches, controller),
+            if (filters.category != null) ...[
               const SizedBox(height: 20),
-              if (hasQuery) ...[
-                if (results.isLoading && recipes.isEmpty) ...[
-                  const SizedBox(height: 32),
-                  const Center(
+              _activeCategory(context, filters.category!, controller),
+            ],
+            const SizedBox(height: 20),
+            _dietFilters(context, filters.selectedDiets, controller),
+            const SizedBox(height: 20),
+            _advancedFilters(context, filters, controller),
+            const SizedBox(height: 20),
+            if (hasQuery) ...[
+              if (isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   ),
-                ] else if (results.hasError && recipes.isEmpty) ...[
-                  const SizedBox(height: 20),
-                  Text(
-                    'Erreur de connexion à TheMealDB API.',
-                    style: AppTextStyles.bodySecondary.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                )
+              else if (hasError)
+                Text(
+                  'Erreur de connexion à TheMealDB API.',
+                  style: AppTextStyles.bodySecondary.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
-                ] else ...[
-                  _resultsHeader(
-                    context,
-                    recipes.length,
-                    filters.sort,
-                    controller,
-                  ),
-                  const SizedBox(height: 14),
-                  if (recipes.isEmpty)
-                    _emptyState(context, filters.query, controller)
-                  else
-                    _resultsGrid(context, recipes, favoriteIds),
-                ],
-              ] else
-                _searchPrompt(context),
-            ],
-          ),
+                )
+              else ...[
+                _resultsHeader(
+                  context,
+                  recipes.length,
+                  filters.sort,
+                  controller,
+                ),
+                const SizedBox(height: 20),
+                _resultsGrid(context, recipes, favoriteIds),
+              ],
+            ] else
+              _searchPrompt(context),
+          ],
         ),
       ),
     );
@@ -162,32 +202,89 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _searchField(BuildContext context, ExploreController controller) {
+  Widget _searchField(
+    BuildContext context,
+    ExploreController controller, {
+    bool hasClearButton = true,
+  }) {
     final colors = Theme.of(context).colorScheme;
-    return TextField(
-      controller: _searchController,
-      textInputAction: TextInputAction.search,
-      style: AppTextStyles.body.copyWith(color: colors.onSurface),
-      onSubmitted: (value) {
-        controller.rememberSearch(value);
-        FocusScope.of(context).unfocus();
-      },
-      decoration: InputDecoration(
-        hintText: 'Rechercher une recette ou un ingrédient…',
-        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
-        suffixIcon: _searchController.text.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: AppColors.textMuted,
+    final focused = _searchFocus.hasFocus;
+    final showClear = hasClearButton && _searchController.text.isNotEmpty;
+    return Container(
+      height: 54,
+      padding: EdgeInsets.fromLTRB(16, 0, showClear ? 8 : 16, 0),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: focused ? colors.primary : AppColors.chipBorder,
+          width: focused ? 1.5 : 1,
+        ),
+        boxShadow: focused
+            ? const [BoxShadow(color: AppColors.softGreen, spreadRadius: 4)]
+            : null,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: focused ? colors.primary : AppColors.greyIcon,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocus,
+              textInputAction: TextInputAction.search,
+              style: AppTextStyles.body.copyWith(color: colors.onSurface),
+              cursorColor: colors.primary,
+              onSubmitted: (value) {
+                controller.rememberSearch(value);
+                FocusScope.of(context).unfocus();
+              },
+              decoration: InputDecoration(
+                hintText: 'Rechercher une recette, un ingrédient...',
+                hintStyle: AppTextStyles.body.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
-                onPressed: () {
-                  _searchController.clear();
-                  controller.clearQuery();
-                  FocusScope.of(context).unfocus();
-                },
+                filled: false,
+                isCollapsed: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
               ),
+            ),
+          ),
+          if (showClear)
+            Tooltip(
+              message: 'Effacer',
+              child: Material(
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    _searchController.clear();
+                    controller.clearQuery();
+                  },
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -195,20 +292,29 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Widget _suggestions(
     BuildContext context,
     List<SearchSuggestion> suggestions,
+    String query,
     ExploreController controller,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final prefixLength = query.trim().length;
     return Container(
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.12),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (final suggestion in suggestions)
             InkWell(
+              borderRadius: BorderRadius.circular(12),
               onTap: () {
                 controller.rememberSearch(suggestion.label);
                 if (suggestion.recipeId != null) {
@@ -219,36 +325,30 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   FocusScope.of(context).unfocus();
                 }
               },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      suggestion.type == 'Recette'
-                          ? Icons.restaurant_menu_rounded
-                          : Icons.grass_rounded,
-                      size: 18,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        suggestion.label,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: colors.onSurface,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      _suggestionThumb(suggestion),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _highlighted(
+                          context,
+                          suggestion.label,
+                          math.min(prefixLength, suggestion.label.length),
                         ),
                       ),
-                    ),
-                    Text(
-                      suggestion.type,
-                      style: AppTextStyles.caption.copyWith(
-                        color: colors.onSurfaceVariant,
+                      Text(
+                        suggestion.type,
+                        style: AppTextStyles.caption.copyWith(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -257,7 +357,63 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _recentSearches(
+  Widget _suggestionThumb(SearchSuggestion suggestion) {
+    final url = suggestion.imageUrl;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        width: 30,
+        height: 30,
+        child: url == null
+            ? const ColoredBox(
+                color: AppColors.softGreen,
+                child: Icon(
+                  Icons.grass_rounded,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+              )
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: AppColors.softGreen),
+              ),
+      ),
+    );
+  }
+
+  Widget _highlighted(BuildContext context, String label, int prefixLength) {
+    final colors = Theme.of(context).colorScheme;
+    final base = AppTextStyles.body.copyWith(color: colors.onSurface);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: label.substring(0, prefixLength),
+            style: base.copyWith(fontWeight: FontWeight.w700),
+          ),
+          TextSpan(text: label.substring(prefixLength), style: base),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  Widget _blockTitle(BuildContext context, String text) {
+    final colors = Theme.of(context).colorScheme;
+    return Text(
+      text,
+      style: AppTextStyles.buttonSmall.copyWith(
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+        color: colors.onSurface,
+      ),
+    );
+  }
+
+  Widget _recentAndPopular(
     BuildContext context,
     List<String> searches,
     ExploreController controller,
@@ -266,93 +422,128 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              'Recherches récentes',
-              style: AppTextStyles.sectionHeader.copyWith(
-                color: colors.onSurface,
-              ),
-            ),
-            const Spacer(),
-            TextButton(
-              onPressed: controller.clearRecentSearches,
-              child: Text(
-                'Effacer',
-                style: AppTextStyles.captionMedium.copyWith(
-                  color: colors.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final term in searches)
-              Chip(
-                label: Text(
-                  term,
-                  style: AppTextStyles.captionMedium.copyWith(
-                    color: colors.onSurface,
+        if (searches.isNotEmpty) ...[
+          Row(
+            children: [
+              Expanded(child: _blockTitle(context, 'Recherches récentes')),
+              InkWell(
+                onTap: controller.clearRecentSearches,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 32),
+                  child: Center(
+                    child: Text(
+                      'Effacer',
+                      style: AppTextStyles.buttonSmall.copyWith(
+                        fontSize: 13,
+                        color: AppColors.tonalText,
+                      ),
+                    ),
                   ),
                 ),
-                onDeleted: () => controller.removeRecentSearch(term),
-                deleteIcon: const Icon(Icons.close_rounded, size: 16),
-                backgroundColor: colors.surface,
-                side: BorderSide(color: colors.outlineVariant),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                visualDensity: VisualDensity.compact,
               ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _popularSearches(BuildContext context, ExploreController controller) {
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Recherches populaires',
-          style: AppTextStyles.sectionHeader.copyWith(color: colors.onSurface),
-        ),
-        const SizedBox(height: 8),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final term in searches)
+                Container(
+                  height: 36,
+                  padding: const EdgeInsets.only(left: 12, right: 6),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.chipBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          _searchController.text = term;
+                          controller.setQuery(term);
+                        },
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: AppColors.greyIcon,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              term,
+                              style: AppTextStyles.caption.copyWith(
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: () => controller.removeRecentSearch(term),
+                        child: const SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 12,
+                            color: AppColors.greyIcon,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
+        _blockTitle(context, 'Recherches populaires'),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final term in popularSearches)
-              ActionChip(
-                avatar: Icon(
-                  Icons.trending_up_rounded,
-                  size: 14,
-                  color: colors.onSurfaceVariant,
-                ),
-                label: Text(
-                  term,
-                  style: AppTextStyles.caption.copyWith(
-                    color: colors.onSurface,
+              Material(
+                color: AppColors.softGreen,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    _searchController.text = term;
+                    controller
+                      ..setQuery(term)
+                      ..rememberSearch(term);
+                  },
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.trending_up_rounded,
+                          size: 14,
+                          color: AppColors.tonalText,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          term,
+                          style: AppTextStyles.buttonSmall.copyWith(
+                            fontSize: 13,
+                            color: AppColors.tonalText,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                onPressed: () {
-                  _searchController.text = term;
-                  controller
-                    ..setQuery(term)
-                    ..rememberSearch(term);
-                },
-                backgroundColor: colors.surface,
-                side: BorderSide(color: colors.outlineVariant),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                visualDensity: VisualDensity.compact,
               ),
           ],
         ),
@@ -367,19 +558,70 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   ) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Chip(
-        avatar: const Icon(Icons.label_outline_rounded, size: 16),
-        label: Text(
-          category,
-          style: AppTextStyles.captionMedium.copyWith(
-            color: AppColors.tonalGreenText,
+      child: _filterPill(context, category, () => controller.setCategory(null)),
+    );
+  }
+
+  Widget _filterPill(BuildContext context, String label, VoidCallback onTap) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.primary,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTextStyles.buttonSmall.copyWith(
+              fontSize: 13,
+              color: colors.onPrimary,
+            ),
           ),
         ),
-        onDeleted: () => controller.setCategory(null),
-        backgroundColor: AppColors.softGreen,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        visualDensity: VisualDensity.compact,
       ),
+    );
+  }
+
+  Widget _activeFilterPills(
+    BuildContext context,
+    ExploreState filters,
+    ExploreController controller,
+  ) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (filters.category != null)
+          _filterPill(
+            context,
+            filters.category!,
+            () => controller.setCategory(null),
+          ),
+        for (final diet in filters.selectedDiets)
+          _filterPill(context, diet, () => controller.toggleDiet(diet)),
+        if (filters.maxPrepMinutes != null)
+          _filterPill(
+            context,
+            '< ${filters.maxPrepMinutes} min',
+            () => controller.setMaxPrepMinutes(null),
+          ),
+        if (filters.difficulty != null)
+          _filterPill(
+            context,
+            filters.difficulty!.label,
+            () => controller.setDifficulty(null),
+          ),
+        if (filters.maxCalories < 1000)
+          _filterPill(
+            context,
+            '≤ ${filters.maxCalories} kcal',
+            () => controller.setMaxCalories(1000),
+          ),
+      ],
     );
   }
 
@@ -392,40 +634,43 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Régimes',
-          style: AppTextStyles.sectionHeader.copyWith(color: colors.onSurface),
-        ),
+        _blockTitle(context, 'Régimes'),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final diet in dietFilters)
-              ChoiceChip(
-                label: Text(
-                  diet,
-                  style: AppTextStyles.captionMedium.copyWith(
-                    fontSize: 12,
+              Material(
+                color: selected.contains(diet)
+                    ? colors.primary
+                    : colors.surface,
+                shape: StadiumBorder(
+                  side: BorderSide(
                     color: selected.contains(diet)
-                        ? AppColors.tonalGreenText
-                        : colors.onSurfaceVariant,
+                        ? colors.primary
+                        : AppColors.chipBorder,
                   ),
                 ),
-                selected: selected.contains(diet),
-                showCheckmark: false,
-                backgroundColor: colors.surface,
-                selectedColor: AppColors.softGreen,
-                side: BorderSide(
-                  color: selected.contains(diet)
-                      ? AppColors.sage
-                      : colors.outlineVariant,
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => controller.toggleDiet(diet),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    child: Text(
+                      diet,
+                      style: AppTextStyles.buttonSmall.copyWith(
+                        fontSize: 13,
+                        color: selected.contains(diet)
+                            ? colors.onPrimary
+                            : colors.onSurface,
+                      ),
+                    ),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                visualDensity: VisualDensity.compact,
-                onSelected: (_) => controller.toggleDiet(diet),
               ),
           ],
         ),
@@ -439,185 +684,238 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ExploreController controller,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final label = AppTextStyles.buttonSmall.copyWith(
+      fontSize: 13,
+      color: colors.onSurface,
+    );
     return Container(
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
             onTap: () => setState(() => _advancedOpen = !_advancedOpen),
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
               child: Row(
                 children: [
-                  Text(
-                    'Filtres avancés',
-                    style: AppTextStyles.sectionHeader.copyWith(
-                      color: colors.onSurface,
+                  Expanded(
+                    child: Text(
+                      'Filtres avancés',
+                      style: AppTextStyles.subtitle.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   Icon(
                     _advancedOpen
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: colors.onSurfaceVariant,
+                    size: 20,
+                    color: colors.onSurface,
                   ),
                 ],
               ),
             ),
           ),
           if (_advancedOpen) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Temps de préparation',
-                    style: AppTextStyles.captionMedium.copyWith(
-                      color: colors.onSurface,
+            const SizedBox(height: 16),
+            Text('Temps de préparation', style: label),
+            const SizedBox(height: 8),
+            _prepSegments(context, filters, controller),
+            const SizedBox(height: 16),
+            Text('Difficulté', style: label),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final difficulty in Difficulty.values)
+                  _DifficultyFilterChip(
+                    label: difficulty.label,
+                    isSelected: filters.difficulty == difficulty,
+                    onTap: () => controller.setDifficulty(
+                      filters.difficulty == difficulty ? null : difficulty,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final entry in <int?, String>{
-                        15: '< 15 min',
-                        30: '< 30 min',
-                        45: '< 45 min',
-                        null: 'Tous',
-                      }.entries)
-                        ChoiceChip(
-                          label: Text(
-                            entry.value,
-                            style: AppTextStyles.caption.copyWith(
-                              color: filters.maxPrepMinutes == entry.key
-                                  ? AppColors.tonalGreenText
-                                  : colors.onSurface,
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(child: Text('Calories max', style: label)),
+                Text(
+                  '${filters.maxCalories} kcal',
+                  style: label.copyWith(color: AppColors.tonalText),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 6,
+                activeTrackColor: colors.primary,
+                inactiveTrackColor: AppColors.trackMuted,
+                thumbColor: colors.primary,
+                overlayColor: colors.primary.withValues(alpha: 0.12),
+                tickMarkShape: SliderTickMarkShape.noTickMark,
+              ),
+              child: Slider(
+                value: filters.maxCalories.toDouble(),
+                min: 200,
+                max: 1000,
+                divisions: 16,
+                onChanged: (value) => controller.setMaxCalories(value.round()),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: Text('Portions', style: label)),
+                _servingsStepper(context),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _prepSegments(
+    BuildContext context,
+    ExploreState filters,
+    ExploreController controller,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    const options = <int?, String>{
+      15: '< 15 min',
+      30: '< 30 min',
+      45: '< 45 min',
+      null: 'Tous',
+    };
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (final entry in options.entries) ...[
+            if (entry.key != 15) const SizedBox(width: 6),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => controller.setMaxPrepMinutes(entry.key),
+                child: Container(
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: filters.maxPrepMinutes == entry.key
+                        ? colors.surface
+                        : null,
+                    borderRadius: BorderRadius.circular(11),
+                    boxShadow: filters.maxPrepMinutes == entry.key
+                        ? [
+                            BoxShadow(
+                              color: AppColors.textPrimary.withValues(
+                                alpha: 0.12,
+                              ),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
                             ),
-                          ),
-                          selected: filters.maxPrepMinutes == entry.key,
-                          showCheckmark: false,
-                          backgroundColor: colors.surfaceContainerHighest,
-                          selectedColor: AppColors.softGreen,
-                          side: BorderSide(color: colors.outlineVariant),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) =>
-                              controller.setMaxPrepMinutes(entry.key),
-                        ),
-                    ],
+                          ]
+                        : null,
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Difficulté',
-                    style: AppTextStyles.captionMedium.copyWith(
-                      color: colors.onSurface,
+                  child: Text(
+                    entry.value,
+                    maxLines: 1,
+                    style: AppTextStyles.buttonSmall.copyWith(
+                      fontSize: 13,
+                      color: filters.maxPrepMinutes == entry.key
+                          ? AppColors.tonalText
+                          : colors.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final difficulty in Difficulty.values)
-                        _DifficultyFilterChip(
-                          label: difficulty.label,
-                          isSelected: filters.difficulty == difficulty,
-                          onSelected: (_) =>
-                              controller.setDifficulty(difficulty),
-                        ),
-                      const SizedBox(width: 8),
-                      _DifficultyFilterChip(
-                        label: 'Tous',
-                        isSelected: filters.difficulty == null,
-                        onSelected: (_) => controller.setDifficulty(null),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Text(
-                        'Calories max',
-                        style: AppTextStyles.captionMedium.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${filters.maxCalories} kcal',
-                        style: AppTextStyles.caption.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Slider(
-                    value: filters.maxCalories.toDouble(),
-                    min: 200,
-                    max: 1000,
-                    divisions: 16,
-                    onChanged: (value) =>
-                        controller.setMaxCalories(value.round()),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Text(
-                        'Portions',
-                        style: AppTextStyles.captionMedium.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: () => setState(
-                          () => _servings = (_servings - 1).clamp(1, 12),
-                        ),
-                        icon: const Icon(Icons.remove_circle_outline_rounded),
-                        color: colors.primary,
-                      ),
-                      Text(
-                        '$_servings',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(
-                          () => _servings = (_servings + 1).clamp(1, 12),
-                        ),
-                        icon: const Icon(Icons.add_circle_outline_rounded),
-                        color: colors.primary,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Center(
-                    child: OutlinedButton(
-                      onPressed: controller.reset,
-                      child: Text(
-                        'Réinitialiser les filtres',
-                        style: AppTextStyles.captionMedium.copyWith(
-                          color: colors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _servingsStepper(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget button({
+      required String tooltip,
+      required IconData icon,
+      required Color background,
+      required Color foreground,
+      required VoidCallback onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: background,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: Icon(icon, size: 18, color: foreground),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(
+            tooltip: 'Moins de portions',
+            icon: Icons.remove_rounded,
+            background: colors.surface,
+            foreground: colors.onSurface,
+            onTap: () =>
+                setState(() => _servings = (_servings - 1).clamp(1, 12)),
+          ),
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 28,
+            child: Text(
+              '$_servings',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.onSurface,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          button(
+            tooltip: 'Plus de portions',
+            icon: Icons.add_rounded,
+            background: colors.primary,
+            foreground: colors.onPrimary,
+            onTap: () =>
+                setState(() => _servings = (_servings + 1).clamp(1, 12)),
+          ),
         ],
       ),
     );
@@ -632,46 +930,81 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: '$count recettes',
-                style: AppTextStyles.captionMedium.copyWith(
-                  fontSize: 14,
-                  color: colors.onSurface,
-                ),
-              ),
-              TextSpan(
-                text: ' trouvées',
-                style: AppTextStyles.caption.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Spacer(),
-        DropdownButton<RecipeSortOption>(
-          value: sort,
-          underline: const SizedBox.shrink(),
-          icon: Icon(Icons.sort_rounded, size: 18, color: colors.onSurface),
-          style: AppTextStyles.captionMedium.copyWith(color: colors.onSurface),
-          onChanged: (value) {
-            if (value != null) controller.setSort(value);
-          },
-          items: [
-            for (final entry in sortLabels.entries)
-              DropdownMenuItem<RecipeSortOption>(
-                value: entry.key,
-                child: Text(
-                  entry.value,
-                  style: AppTextStyles.caption.copyWith(
+        Expanded(
+          child: Text.rich(
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$count recettes',
+                  style: AppTextStyles.bodySecondary.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                     color: colors.onSurface,
                   ),
                 ),
+                TextSpan(
+                  text: ' trouvées',
+                  style: AppTextStyles.bodySecondary.copyWith(
+                    fontSize: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Trier',
+          style: AppTextStyles.caption.copyWith(color: colors.onSurfaceVariant),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.chipBorder),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<RecipeSortOption>(
+              value: sort,
+              isDense: true,
+              borderRadius: BorderRadius.circular(12),
+              dropdownColor: colors.surface,
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: colors.onSurface,
               ),
-          ],
+              style: AppTextStyles.buttonSmall.copyWith(
+                fontSize: 13,
+                color: colors.onSurface,
+              ),
+              selectedItemBuilder: (context) => [
+                for (final entry in sortLabels.entries)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: entry.key == sort
+                        ? Text(entry.value)
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) controller.setSort(value);
+              },
+              items: [
+                for (final entry in sortLabels.entries)
+                  DropdownMenuItem<RecipeSortOption>(
+                    value: entry.key,
+                    child: Text(entry.value),
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -682,27 +1015,35 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     List<Recipe> results,
     Set<String> favoriteIds,
   ) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: results.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.72,
+    Widget cardFor(Recipe recipe) => _GridCard(
+      recipe: recipe,
+      isFavorite: favoriteIds.contains(recipe.id),
+      onFavoriteToggle: () => unawaited(
+        ref.read(favoriteActionsProvider).toggleFavorite(recipe.id),
       ),
-      itemBuilder: (context, index) {
-        final recipe = results[index];
-        return _GridCard(
-          recipe: recipe,
-          isFavorite: favoriteIds.contains(recipe.id),
-          onFavoriteToggle: () => unawaited(
-            ref.read(favoriteActionsProvider).toggleFavorite(recipe.id),
+      onTap: () => context.push('/recipe/${recipe.id}'),
+    );
+
+    return Column(
+      children: [
+        for (var i = 0; i < results.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 14),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: cardFor(results[i])),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: i + 1 < results.length
+                      ? cardFor(results[i + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
           ),
-          onTap: () => context.push('/recipe/${recipe.id}'),
-        );
-      },
+        ],
+      ],
     );
   }
 
@@ -712,60 +1053,113 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ExploreController controller,
   ) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(
-              color: AppColors.softGreenLight,
-              shape: BoxShape.circle,
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 150,
+          height: 150,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.softGreen,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const Icon(
+                Icons.soup_kitchen_outlined,
+                size: 78,
+                color: AppColors.primary,
+              ),
+              Positioned(
+                right: 12,
+                bottom: 14,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.textPrimary.withValues(alpha: 0.12),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.search_off_rounded,
+                    size: 22,
+                    color: AppColors.favoriteOrangeDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Aucune recette trouvée',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.title.copyWith(
+            fontSize: 20,
+            height: 1.3,
+            color: colors.onSurface,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Aucune recette ne correspond à « $query » avec ces filtres. '
+          "Essayez d'en retirer un.",
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodySecondary.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () {
+            controller.reset();
+            _searchController.clear();
+          },
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 52),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
-              Icons.search_off_rounded,
-              size: 30,
-              color: AppColors.primary,
+            textStyle: AppTextStyles.button,
+          ),
+          child: const Text('Réinitialiser les filtres'),
+        ),
+        const SizedBox(height: 16),
+        InkWell(
+          onTap: () => context.go('/recommendations'),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 16,
+                  color: AppColors.tonalText,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  "Générer une recette avec l'IA",
+                  style: AppTextStyles.buttonSmall.copyWith(
+                    color: AppColors.tonalText,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Aucune recette trouvée',
-            style: AppTextStyles.subtitle.copyWith(color: colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Aucune recette ne correspond à « $query » avec ces filtres. '
-            'Essayez d’en retirer un.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodySecondary.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 18),
-          OutlinedButton(
-            onPressed: () {
-              controller.reset();
-              _searchController.clear();
-              setState(() => _advancedOpen = false);
-            },
-            child: const Text('Réinitialiser les filtres'),
-          ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: () => context.go('/recommendations'),
-            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: const Text('Générer une recette avec l’IA'),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -774,33 +1168,39 @@ class _DifficultyFilterChip extends StatelessWidget {
   const _DifficultyFilterChip({
     required this.label,
     required this.isSelected,
-    required this.onSelected,
+    required this.onTap,
   });
 
   final String label;
   final bool isSelected;
-  final ValueChanged<bool?> onSelected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: AppTextStyles.caption.copyWith(
-          color: isSelected ? AppColors.tonalGreenText : colors.onSurface,
+    return Material(
+      color: isSelected ? colors.primary : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: isSelected
+              ? null
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.chipBorder),
+                ),
+          child: Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? colors.onPrimary : colors.onSurface,
+            ),
+          ),
         ),
       ),
-      selected: isSelected,
-      showCheckmark: false,
-      backgroundColor: colors.surface,
-      selectedColor: AppColors.softGreen,
-      side: BorderSide(
-        color: isSelected ? AppColors.sage : colors.outlineVariant,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      visualDensity: VisualDensity.compact,
-      onSelected: onSelected,
     );
   }
 }
@@ -822,90 +1222,96 @@ class _GridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow,
-            blurRadius: 16,
-            offset: Offset(0, 6),
+            color: AppColors.textPrimary.withValues(alpha: 0.07),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    height: 96,
-                    width: double.infinity,
-                    child: Image.network(
-                      recipe.imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          const ColoredBox(color: AppColors.softGreen),
-                    ),
-                  ),
-                  if (recipe.dietBadges.isNotEmpty)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: Text(
-                          recipe.dietBadges.first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.badge.copyWith(
-                            fontSize: 10,
-                            color: AppColors.textPrimary,
-                          ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 124,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.network(
+                  recipe.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      const ColoredBox(color: AppColors.softGreen),
+                ),
+                if (recipe.dietBadges.isNotEmpty)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.surface.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        recipe.dietBadges.first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.badge.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                          color: AppColors.tonalText,
                         ),
                       ),
                     ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
+                  ),
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Tooltip(
+                    message: isFavorite
+                        ? 'Retirer des favoris'
+                        : 'Ajouter aux favoris',
                     child: Material(
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: colors.surface.withValues(alpha: 0.94),
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: onFavoriteToggle,
-                        child: Padding(
-                          padding: const EdgeInsets.all(5),
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
                           child: Icon(
                             isFavorite
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            size: 16,
+                            size: 18,
                             color: isFavorite
-                                ? AppColors.error
-                                : AppColors.greyIcon,
+                                ? AppColors.favoriteOrangeDeep
+                                : AppColors.textPrimary,
                           ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.all(10),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -913,57 +1319,28 @@ class _GridCard extends StatelessWidget {
                       recipe.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.captionMedium.copyWith(
-                        fontSize: 13,
+                      style: AppTextStyles.subtitle.copyWith(
+                        fontSize: 14,
+                        height: 1.3,
                         color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${recipe.formattedTotalTime} · ${recipe.calories} kcal',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (recipe.matchPercentage != null) ...[
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value:
-                              (recipe.matchPercentage! > 1
-                                      ? recipe.matchPercentage! / 100
-                                      : recipe.matchPercentage!)
-                                  .clamp(0.0, 1.0),
-                          minHeight: 5,
-                          backgroundColor: AppColors.softGreen,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.primary,
-                          ),
-                        ),
+                    Text(
+                      '${recipe.formattedTotalTime}   ${recipe.calories} kcal',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
