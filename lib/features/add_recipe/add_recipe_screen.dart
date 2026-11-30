@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,43 +8,49 @@ import 'package:recipemate/core/models/ingredient.dart';
 import 'package:recipemate/core/models/recipe.dart';
 import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/services/auth_error_mapper.dart';
+import 'package:recipemate/core/theme/app_colors.dart';
+import 'package:recipemate/core/theme/app_text_styles.dart';
 import 'package:recipemate/core/utils/recipe_keywords.dart';
 import 'package:recipemate/features/add_recipe/utils/recipe_validators.dart';
 import 'package:recipemate/shared/widgets/app_snack_bar.dart';
-import 'package:recipemate/shared/widgets/app_text_field.dart';
-import 'package:recipemate/shared/widgets/secondary_app_bar.dart';
+import 'package:recipemate/shared/widgets/dashed_border.dart';
 
-/// Controls one dynamic ingredient row. Each row owns its controllers, and
-/// the screen disposes all of them in dispose() (widget lifecycle course).
+/// Ligne d'ingrédient : « quantité + unité » dans un seul champ (« 400 g »)
+/// et le nom de l'ingrédient. Chaque ligne possède ses contrôleurs, libérés
+/// dans `dispose()`.
 class _IngredientInput {
-  _IngredientInput({String name = '', String quantity = '', String unit = 'g'})
+  _IngredientInput({String name = '', String quantity = ''})
     : nameController = TextEditingController(text: name),
       quantityController = TextEditingController(text: quantity),
-      unitController = TextEditingController(text: unit);
+      key = UniqueKey();
 
+  final Key key;
   final TextEditingController nameController;
   final TextEditingController quantityController;
-  final TextEditingController unitController;
 
   void dispose() {
     nameController.dispose();
     quantityController.dispose();
-    unitController.dispose();
   }
 }
 
-/// Controls one dynamic preparation step row.
+/// Ligne d'étape de préparation.
 class _StepInput {
   _StepInput({String text = ''})
-    : controller = TextEditingController(text: text);
+    : controller = TextEditingController(text: text),
+      key = UniqueKey();
 
+  final Key key;
   final TextEditingController controller;
 
   void dispose() => controller.dispose();
 }
 
-/// Add-recipe form owned by Farah. Uses the shared [Recipe] model and saves
-/// through FirestoreService; no parallel model is introduced.
+final RegExp _quantityPattern = RegExp(r'^\s*(\d+(?:[.,]\d+)?)\s*(.*)$');
+
+/// Formulaire d'ajout de recette (Farah), aligné sur `12 · Ajouter une recette`
+/// de RecipeMate.html. Utilise le modèle partagé [Recipe] et enregistre via
+/// FirestoreService.
 class AddRecipeScreen extends ConsumerStatefulWidget {
   const AddRecipeScreen({super.key});
 
@@ -51,7 +59,7 @@ class AddRecipeScreen extends ConsumerStatefulWidget {
 }
 
 class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
-  // Point B2 : catégories imposées par le cahier des charges (E11).
+  // Catégories imposées par le cahier des charges (E11).
   static const List<String> _categories = <String>[
     'Entrées',
     'Plats',
@@ -88,12 +96,11 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
   final _descriptionController = TextEditingController();
   final _prepTimeController = TextEditingController(text: '15');
   final _cookTimeController = TextEditingController(text: '20');
-  final _servingsController = TextEditingController(text: '2');
   final _caloriesController = TextEditingController(text: '350');
   final _proteinController = TextEditingController(text: '15');
   final _carbsController = TextEditingController(text: '40');
   final _fatController = TextEditingController(text: '12');
-  // Point B2 : fibres par portion (facultatif mais validé si saisi).
+  // Fibres par portion (facultatif mais validé si saisi).
   final _fiberController = TextEditingController();
 
   final List<_IngredientInput> _ingredients = <_IngredientInput>[
@@ -104,12 +111,13 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
   final Set<String> _selectedDiets = <String>{};
   final Set<String> _selectedAllergens = <String>{};
   String _category = 'Plats';
-  // Point B2 : difficulté enregistrée dans `recipes/{id}`.
   String _difficulty = 'Facile';
+  int _servings = 2;
 
   XFile? _pickedImage;
+  Uint8List? _pickedBytes;
   bool _isSaving = false;
-  // Point B2 : visibilité par défaut, modifiable depuis le formulaire.
+  // Visibilité par défaut, modifiable depuis le formulaire.
   bool _isPublic = true;
 
   @override
@@ -118,7 +126,6 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
     _descriptionController.dispose();
     _prepTimeController.dispose();
     _cookTimeController.dispose();
-    _servingsController.dispose();
     _caloriesController.dispose();
     _proteinController.dispose();
     _carbsController.dispose();
@@ -137,37 +144,86 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
     if (!mounted) {
       return;
     }
-    // Point A4 : SnackBar Material themé, au-dessus de la navigation.
     AppSnackBar.show(context, message);
   }
 
-  /// Point B2 : la photo peut venir de la galerie ou de l'appareil photo.
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/profile');
+    }
+  }
+
+  /// La photo peut venir de la galerie ou de l'appareil photo.
   Future<void> _pickImage(ImageSource source) async {
     try {
       final file = await ref
           .read(storageServiceProvider)
           .pickRecipeImage(source);
       if (file != null) {
-        setState(() => _pickedImage = file);
+        final bytes = await file.readAsBytes();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _pickedImage = file;
+          _pickedBytes = bytes;
+        });
       }
     } on Object catch (error) {
       _showMessage('Sélection de l’image impossible : $error');
     }
   }
 
-  /// Point B2 : permutation de deux étapes sans perdre leurs contrôleurs.
-  void _moveStep(int index, int offset) {
-    final target = index + offset;
-    if (target < 0 || target >= _steps.length) {
-      return;
+  Future<void> _choosePhotoSource() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Galerie'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Appareil photo'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source != null) {
+      await _pickImage(source);
     }
+  }
+
+  void _reorderSteps(int oldIndex, int newIndex) {
     setState(() {
-      final moved = _steps.removeAt(index);
+      final target = newIndex;
+      final moved = _steps.removeAt(oldIndex);
       _steps.insert(target, moved);
     });
   }
 
-  /// Point B2 : validation, upload, sauvegarde complète et redirection.
+  /// Sépare « 400 g » en quantité (400) et unité (« g »).
+  ({double quantity, String unit}) _parseQuantity(String text) {
+    final match = _quantityPattern.firstMatch(text);
+    if (match == null) {
+      return (quantity: 0, unit: 'pièce');
+    }
+    final unit = match.group(2)!.trim();
+    return (
+      quantity: double.parse(match.group(1)!.replaceAll(',', '.')),
+      unit: unit.isEmpty ? 'pièce' : unit,
+    );
+  }
+
+  /// Validation, upload, sauvegarde complète et redirection.
   ///
   /// En cas d'erreur réseau, aucun contrôleur n'est vidé : la saisie reste
   /// disponible et l'utilisateur peut réessayer immédiatement.
@@ -195,8 +251,9 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
       }
 
       final ingredients = _ingredients
-          .map(
-            (input) => RecipeIngredient(
+          .map((input) {
+            final parsed = _parseQuantity(input.quantityController.text);
+            return RecipeIngredient(
               ingredient: Ingredient(
                 id: input.nameController.text.trim().toLowerCase().replaceAll(
                   RegExp(r'\s+'),
@@ -204,16 +261,12 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
                 ),
                 name: input.nameController.text.trim(),
                 category: IngredientCategory.other,
-                defaultUnit: input.unitController.text.trim(),
+                defaultUnit: parsed.unit,
               ),
-              quantity:
-                  double.tryParse(
-                    input.quantityController.text.replaceAll(',', '.'),
-                  ) ??
-                  0,
-              unit: input.unitController.text.trim(),
-            ),
-          )
+              quantity: parsed.quantity,
+              unit: parsed.unit,
+            );
+          })
           .toList(growable: false);
 
       final fiberText = _fiberController.text.trim();
@@ -246,15 +299,14 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
             .map((step) => step.controller.text.trim())
             .where((text) => text.isNotEmpty)
             .toList(growable: false),
-        // Point B2 : catégorie, difficulté et régimes sont des champs
-        // explicites ; `dietBadges` est conservé pour les anciens écrans qui
-        // affichent la catégorie comme premier badge.
+        // `dietBadges` est conservé pour les anciens écrans qui affichent la
+        // catégorie comme premier badge.
         category: _category,
         difficulty: _difficulty,
         dietTags: _selectedDiets.toList(growable: false),
         dietBadges: <String>[_category, ..._selectedDiets],
         allergens: _selectedAllergens.toList(growable: false),
-        servings: int.parse(_servingsController.text.trim()),
+        servings: _servings,
       );
 
       await ref
@@ -294,13 +346,12 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
         case 'again':
           _resetForm();
         case 'details':
-          // Point B : on empile le détail pour garder un retour fonctionnel.
+          // On empile le détail pour garder un retour fonctionnel.
           await context.push('/recipe/${recipe.id}');
         default:
           context.pop();
       }
     } on Object catch (error, stackTrace) {
-      // Point A2/B2 : trace technique complète et message utilisateur clair.
       debugPrint('[Ajout recette] $error\n$stackTrace');
       _showMessage(
         '${AuthErrorMapper.message(error)} Vos données ont été conservées.',
@@ -321,7 +372,6 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
       for (final ingredient in _ingredients) {
         ingredient.nameController.clear();
         ingredient.quantityController.clear();
-        ingredient.unitController.text = 'g';
       }
       for (final step in _steps) {
         step.controller.clear();
@@ -329,282 +379,47 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
       _selectedDiets.clear();
       _selectedAllergens.clear();
       _pickedImage = null;
+      _pickedBytes = null;
       _category = 'Plats';
       _difficulty = 'Facile';
+      _servings = 2;
       _isPublic = true;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final topPadding = MediaQuery.paddingOf(context).top;
+
     return Scaffold(
-      // Point B : page secondaire avec flèche retour.
-      appBar: const SecondaryAppBar(title: 'Ajouter une recette'),
+      backgroundColor: colors.surfaceContainerHighest,
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            topPadding > 52 ? topPadding : 52,
+            20,
+            36,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const _SectionTitle(title: 'Informations générales'),
-              AppTextField(
-                controller: _titleController,
-                labelText: 'Nom de la recette',
-                hintText: 'Ex. Salade de quinoa',
-                validator: (value) => RecipeValidators.minLength(
-                  value,
-                  'Le nom de la recette',
-                  3,
-                ),
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _descriptionController,
-                labelText: 'Description',
-                hintText: 'Présentez votre recette en quelques mots',
-                maxLines: 3,
-                validator: (value) =>
-                    RecipeValidators.minLength(value, 'La description', 10),
-              ),
-              const SizedBox(height: 14),
-              // Point B2 : deux sources possibles pour la photo.
-              const _SectionTitle(title: 'Photo de la recette'),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _pickImage(ImageSource.gallery),
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text('Galerie'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _pickImage(ImageSource.camera),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: const Text('Appareil photo'),
-                    ),
-                  ),
-                ],
-              ),
-              if (_pickedImage != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Image sélectionnée : ${_pickedImage!.name}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: _category,
-                decoration: const InputDecoration(
-                  labelText: 'Catégorie',
-                  border: OutlineInputBorder(),
-                ),
-                items: _categories
-                    .map(
-                      (value) => DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) =>
-                    setState(() => _category = value ?? _categories.first),
-              ),
-              const SizedBox(height: 12),
-              // Point B2 : difficulté obligatoire dans le document Firestore.
-              DropdownButtonFormField<String>(
-                initialValue: _difficulty,
-                decoration: const InputDecoration(
-                  labelText: 'Difficulté',
-                  border: OutlineInputBorder(),
-                ),
-                items: _difficulties
-                    .map(
-                      (value) => DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) =>
-                    setState(() => _difficulty = value ?? _difficulties.first),
-              ),
-              const SizedBox(height: 12),
-              // Point B2 : `isPublic` est enregistré dans `recipes/{id}` et
-              // pilote la visibilité de la recette pour les autres membres.
-              SwitchListTile(
-                value: _isPublic,
-                title: const Text('Recette publique'),
-                subtitle: Text(
-                  _isPublic
-                      ? 'Les autres membres pourront la consulter.'
-                      : 'La recette restera privée.',
-                ),
-                onChanged: (value) => setState(() => _isPublic = value),
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle(title: 'Temps et portions'),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: AppTextField(
-                      controller: _prepTimeController,
-                      labelText: 'Préparation (min)',
-                      keyboardType: TextInputType.number,
-                      validator: (value) => RecipeValidators.positiveInteger(
-                        value,
-                        'La préparation',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppTextField(
-                      controller: _cookTimeController,
-                      labelText: 'Cuisson (min)',
-                      keyboardType: TextInputType.number,
-                      validator: (value) =>
-                          RecipeValidators.positiveInteger(value, 'La cuisson'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: _servingsController,
-                labelText: 'Nombre de portions',
-                keyboardType: TextInputType.number,
-                validator: (value) =>
-                    RecipeValidators.positiveInteger(value, 'Les portions'),
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle(
-                title: 'Valeurs nutritionnelles (par portion)',
-              ),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: AppTextField(
-                      controller: _caloriesController,
-                      labelText: 'Calories',
-                      keyboardType: TextInputType.number,
-                      validator: (value) => RecipeValidators.positiveInteger(
-                        value,
-                        'Les calories',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppTextField(
-                      controller: _proteinController,
-                      labelText: 'Protéines (g)',
-                      keyboardType: TextInputType.number,
-                      validator: (value) => RecipeValidators.positiveNumber(
-                        value,
-                        'Les protéines',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: AppTextField(
-                      controller: _carbsController,
-                      labelText: 'Glucides (g)',
-                      keyboardType: TextInputType.number,
-                      validator: (value) => RecipeValidators.positiveNumber(
-                        value,
-                        'Les glucides',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppTextField(
-                      controller: _fatController,
-                      labelText: 'Lipides (g)',
-                      keyboardType: TextInputType.number,
-                      validator: (value) =>
-                          RecipeValidators.positiveNumber(value, 'Les lipides'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Point B2 : les fibres sont facultatives mais validées si saisies.
-              AppTextField(
-                controller: _fiberController,
-                labelText: 'Fibres (g, facultatif)',
-                hintText: 'Ex. 4',
-                keyboardType: TextInputType.number,
-                validator: (value) => RecipeValidators.optionalPositiveNumber(
-                  value,
-                  'Les fibres',
-                ),
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle(title: 'Ingrédients'),
-              ..._buildIngredientFields(),
-              TextButton.icon(
-                onPressed: () =>
-                    setState(() => _ingredients.add(_IngredientInput())),
-                icon: const Icon(Icons.add),
-                label: const Text('Ajouter un ingrédient'),
-              ),
-              const SizedBox(height: 12),
-              const _SectionTitle(title: 'Étapes de préparation'),
-              ..._buildStepFields(),
-              TextButton.icon(
-                onPressed: () => setState(() => _steps.add(_StepInput())),
-                icon: const Icon(Icons.add),
-                label: const Text('Ajouter une étape'),
-              ),
-              const SizedBox(height: 20),
-              const _SectionTitle(title: 'Régime alimentaire'),
-              Wrap(
-                spacing: 8,
-                children: _dietOptions
-                    .map(
-                      (diet) => FilterChip(
-                        label: Text(diet),
-                        selected: _selectedDiets.contains(diet),
-                        onSelected: (selected) => setState(
-                          () => selected
-                              ? _selectedDiets.add(diet)
-                              : _selectedDiets.remove(diet),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
+              _buildHeader(colors),
               const SizedBox(height: 18),
-              const _SectionTitle(title: 'Allergènes'),
-              Wrap(
-                spacing: 8,
-                children: _allergenOptions
-                    .map(
-                      (allergen) => FilterChip(
-                        label: Text(allergen),
-                        selected: _selectedAllergens.contains(allergen),
-                        onSelected: (selected) => setState(
-                          () => selected
-                              ? _selectedAllergens.add(allergen)
-                              : _selectedAllergens.remove(allergen),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 28),
+              _buildPhoto(colors),
+              const SizedBox(height: 18),
+              _buildGeneralCard(colors),
+              const SizedBox(height: 18),
+              _buildIngredientsCard(colors),
+              const SizedBox(height: 18),
+              _buildStepsCard(colors),
+              const SizedBox(height: 18),
+              _buildNutritionCard(colors),
+              const SizedBox(height: 18),
+              _buildTagsCard(colors),
+              const SizedBox(height: 18),
               // Indicateur visible pendant l'upload ImgBB/Storage puis
               // l'enregistrement Firestore.
               if (_isSaving)
@@ -612,14 +427,7 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
                   padding: EdgeInsets.only(bottom: 12),
                   child: LinearProgressIndicator(minHeight: 3),
                 ),
-              ElevatedButton.icon(
-                onPressed: _isSaving ? null : _save,
-                icon: const Icon(Icons.check),
-                label: Text(
-                  _isSaving ? 'Enregistrement...' : 'Enregistrer la recette',
-                ),
-              ),
-              const SizedBox(height: 24),
+              _buildPublishButton(),
             ],
           ),
         ),
@@ -627,204 +435,969 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
     );
   }
 
-  List<Widget> _buildIngredientFields() {
-    return <Widget>[
-      for (var index = 0; index < _ingredients.length; index++)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _IngredientField(
-            input: _ingredients[index],
-            index: index,
-            canRemove: _ingredients.length > 1,
-            onRemove: () => setState(() {
-              _ingredients[index].dispose();
-              _ingredients.removeAt(index);
-            }),
+  Widget _buildHeader(ColorScheme colors) {
+    return Row(
+      children: <Widget>[
+        Material(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const Key('add_recipe_close_button'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: _close,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                Icons.close_rounded,
+                size: 20,
+                color: colors.onSurface,
+                semanticLabel: 'Fermer',
+              ),
+            ),
           ),
         ),
-    ];
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Nouvelle recette',
+            style: AppTextStyles.title.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: () =>
+              _showMessage('Les brouillons ne sont pas encore disponibles.'),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.tonalText,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+          child: Text(
+            'Brouillon',
+            style: AppTextStyles.buttonSmall.copyWith(
+              color: AppColors.tonalText,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
-  List<Widget> _buildStepFields() {
-    return <Widget>[
-      for (var index = 0; index < _steps.length; index++)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _StepField(
-            input: _steps[index],
-            index: index,
-            canRemove: _steps.length > 1,
-            // Point B2 : réordonnancement des étapes.
-            canMoveUp: index > 0,
-            canMoveDown: index < _steps.length - 1,
-            onMoveUp: () => _moveStep(index, -1),
-            onMoveDown: () => _moveStep(index, 1),
-            onRemove: () => setState(() {
-              _steps[index].dispose();
-              _steps.removeAt(index);
-            }),
+  Widget _buildPhoto(ColorScheme colors) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: 200,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (_pickedBytes != null)
+              Image.memory(_pickedBytes!, fit: BoxFit.cover)
+            else
+              DecoratedBox(
+                decoration: const BoxDecoration(color: AppColors.softGreen),
+                child: Icon(
+                  Icons.restaurant_menu_rounded,
+                  size: 56,
+                  color: AppColors.primary.withValues(alpha: 0.5),
+                ),
+              ),
+            Positioned(
+              right: 12,
+              bottom: 12,
+              child: Material(
+                color: AppColors.card.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  key: const Key('add_recipe_photo_button'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: _choosePhotoSource,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: SizedBox(
+                      height: 40,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.photo_camera_outlined,
+                            size: 16,
+                            color: AppColors.textPrimary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Changer la photo',
+                            style: AppTextStyles.caption.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGeneralCard(ColorScheme colors) {
+    return _Card(
+      gap: 14,
+      children: <Widget>[
+        _Labeled(
+          label: 'Titre de la recette',
+          child: TextFormField(
+            controller: _titleController,
+            style: _inputText(colors),
+            decoration: _decoration(colors, hint: 'Ex. Salade de quinoa'),
+            validator: (value) =>
+                RecipeValidators.minLength(value, 'Le nom de la recette', 3),
           ),
         ),
-    ];
+        _Labeled(
+          label: 'Description',
+          child: TextFormField(
+            controller: _descriptionController,
+            minLines: 3,
+            maxLines: 3,
+            style: _inputText(colors).copyWith(height: 1.5),
+            decoration: _decoration(
+              colors,
+              hint: 'Présentez votre recette en quelques mots',
+              vertical: 12,
+              horizontal: 14,
+            ),
+            validator: (value) =>
+                RecipeValidators.minLength(value, 'La description', 10),
+          ),
+        ),
+        _Labeled(
+          label: 'Catégorie',
+          child: DropdownButtonFormField<String>(
+            initialValue: _category,
+            style: _inputText(colors),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded),
+            decoration: _decoration(colors, horizontal: 12),
+            items: _categories
+                .map(
+                  (value) => DropdownMenuItem<String>(
+                    value: value,
+                    child: Text(value),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) =>
+                setState(() => _category = value ?? _categories.first),
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: _Labeled(
+                label: 'Préparation',
+                child: TextFormField(
+                  controller: _prepTimeController,
+                  keyboardType: TextInputType.number,
+                  style: _inputText(colors),
+                  decoration: _decoration(colors, suffix: 'min'),
+                  validator: (value) =>
+                      RecipeValidators.positiveInteger(value, 'La préparation'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _Labeled(
+                label: 'Cuisson',
+                child: TextFormField(
+                  controller: _cookTimeController,
+                  keyboardType: TextInputType.number,
+                  style: _inputText(colors),
+                  decoration: _decoration(colors, suffix: 'min'),
+                  validator: (value) =>
+                      RecipeValidators.positiveInteger(value, 'La cuisson'),
+                ),
+              ),
+            ),
+          ],
+        ),
+        _Labeled(
+          label: 'Difficulté',
+          child: _Segmented(
+            options: _difficulties,
+            selected: _difficulty,
+            onSelected: (value) => setState(() => _difficulty = value),
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Text(
+              'Portions',
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.onSurface,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: <Widget>[
+                  _StepperButton(
+                    tooltip: 'Moins',
+                    label: '−',
+                    background: colors.surface,
+                    foreground: colors.onSurface,
+                    onTap: _servings > 1
+                        ? () => setState(() => _servings -= 1)
+                        : null,
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                      '$_servings',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _StepperButton(
+                    tooltip: 'Plus',
+                    label: '+',
+                    background: AppColors.primary,
+                    foreground: AppColors.card,
+                    onTap: () => setState(() => _servings += 1),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        // `isPublic` est enregistré dans `recipes/{id}` et pilote la
+        // visibilité de la recette pour les autres membres.
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Recette publique',
+                    style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  Text(
+                    _isPublic
+                        ? 'Les autres membres pourront la consulter.'
+                        : 'La recette restera privée.',
+                    style: AppTextStyles.badge.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: _isPublic,
+              onChanged: (value) => setState(() => _isPublic = value),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIngredientsCard(ColorScheme colors) {
+    return _Card(
+      gap: 12,
+      children: <Widget>[
+        const _CardTitle('Ingrédients'),
+        for (var index = 0; index < _ingredients.length; index++)
+          _buildIngredientRow(colors, index),
+        _AddButton(
+          label: '+ Ajouter un ingrédient',
+          onTap: () => setState(() => _ingredients.add(_IngredientInput())),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIngredientRow(ColorScheme colors, int index) {
+    final input = _ingredients[index];
+    return Row(
+      key: input.key,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SizedBox(
+          width: 84,
+          child: TextFormField(
+            controller: input.quantityController,
+            style: _inputText(colors).copyWith(fontSize: 14),
+            decoration: _decoration(
+              colors,
+              hint: '200 g',
+              height: 46,
+              radius: 12,
+              horizontal: 10,
+            ),
+            validator: (value) {
+              final required = RecipeValidators.required(value, 'La quantité');
+              if (required != null) {
+                return required;
+              }
+              return _quantityPattern.hasMatch(value!) ? null : 'Ex. 200 g';
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextFormField(
+            controller: input.nameController,
+            style: _inputText(colors).copyWith(fontSize: 14),
+            decoration: _decoration(
+              colors,
+              hint: 'Ingrédient ${index + 1}',
+              height: 46,
+              radius: 12,
+              horizontal: 12,
+            ),
+            validator: (value) =>
+                RecipeValidators.required(value, 'L’ingrédient'),
+          ),
+        ),
+        if (_ingredients.length > 1) ...<Widget>[
+          const SizedBox(width: 8),
+          _RemoveButton(
+            tooltip: 'Supprimer l’ingrédient',
+            top: 3,
+            onTap: () => setState(() {
+              _ingredients.removeAt(index).dispose();
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStepsCard(ColorScheme colors) {
+    return _Card(
+      gap: 12,
+      children: <Widget>[
+        const _CardTitle('Étapes'),
+        // Appui long sur une étape pour la déplacer.
+        ReorderableListView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          onReorderItem: _reorderSteps,
+          children: <Widget>[
+            for (var index = 0; index < _steps.length; index++)
+              ReorderableDelayedDragStartListener(
+                key: _steps[index].key,
+                index: index,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == _steps.length - 1 ? 0 : 12,
+                  ),
+                  child: _buildStepRow(colors, index),
+                ),
+              ),
+          ],
+        ),
+        _AddButton(
+          label: '+ Ajouter une étape',
+          onTap: () => setState(() => _steps.add(_StepInput())),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStepRow(ColorScheme colors, int index) {
+    final input = _steps[index];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          width: 32,
+          height: 32,
+          margin: const EdgeInsets.only(top: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '${index + 1}',
+            style: AppTextStyles.body.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: AppColors.card,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextFormField(
+            controller: input.controller,
+            minLines: 2,
+            maxLines: 4,
+            style: _inputText(colors).copyWith(fontSize: 14, height: 1.45),
+            decoration: _decoration(
+              colors,
+              hint: 'Étape ${index + 1}',
+              radius: 12,
+              horizontal: 12,
+              vertical: 10,
+            ),
+            validator: (value) => RecipeValidators.required(value, 'L’étape'),
+          ),
+        ),
+        if (_steps.length > 1) ...<Widget>[
+          const SizedBox(width: 10),
+          _RemoveButton(
+            tooltip: 'Supprimer l’étape',
+            top: 2,
+            onTap: () => setState(() {
+              _steps.removeAt(index).dispose();
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildNutritionCard(ColorScheme colors) {
+    Widget field(
+      String label,
+      TextEditingController controller,
+      String unit,
+      FormFieldValidator<String> validator,
+    ) {
+      return _Labeled(
+        label: label,
+        small: true,
+        child: TextFormField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          style: _inputText(colors),
+          decoration: _decoration(
+            colors,
+            suffix: unit,
+            height: 46,
+            radius: 12,
+            horizontal: 12,
+          ),
+          validator: validator,
+        ),
+      );
+    }
+
+    return _Card(
+      gap: 12,
+      children: <Widget>[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: <Widget>[
+            const Flexible(child: _CardTitle('Valeurs nutritionnelles')),
+            Text(
+              'par portion',
+              style: AppTextStyles.badge.copyWith(
+                fontWeight: FontWeight.w400,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: field(
+                'Calories',
+                _caloriesController,
+                'kcal',
+                (value) =>
+                    RecipeValidators.positiveInteger(value, 'Les calories'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: field(
+                'Protéines',
+                _proteinController,
+                'g',
+                (value) =>
+                    RecipeValidators.positiveNumber(value, 'Les protéines'),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: field(
+                'Glucides',
+                _carbsController,
+                'g',
+                (value) =>
+                    RecipeValidators.positiveNumber(value, 'Les glucides'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: field(
+                'Lipides',
+                _fatController,
+                'g',
+                (value) =>
+                    RecipeValidators.positiveNumber(value, 'Les lipides'),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: field(
+                'Fibres (facultatif)',
+                _fiberController,
+                'g',
+                (value) => RecipeValidators.optionalPositiveNumber(
+                  value,
+                  'Les fibres',
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Spacer(),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTagsCard(ColorScheme colors) {
+    Widget chips(List<String> options, Set<String> selected) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (final option in options)
+            _TagChip(
+              label: option,
+              selected: selected.contains(option),
+              onTap: () => setState(
+                () => selected.contains(option)
+                    ? selected.remove(option)
+                    : selected.add(option),
+              ),
+            ),
+        ],
+      );
+    }
+
+    return _Card(
+      gap: 12,
+      children: <Widget>[
+        const _CardTitle('Régimes'),
+        chips(_dietOptions, _selectedDiets),
+        const SizedBox(height: 4),
+        const _CardTitle('Allergènes'),
+        chips(_allergenOptions, _selectedAllergens),
+      ],
+    );
+  }
+
+  Widget _buildPublishButton() {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: AppColors.primaryShadow,
+            blurRadius: 26,
+            offset: Offset(0, 12),
+          ),
+        ],
+      ),
+      child: ElevatedButton.icon(
+        key: const Key('add_recipe_submit_button'),
+        onPressed: _isSaving ? null : _save,
+        icon: const Icon(Icons.send_outlined, size: 20),
+        label: Text(
+          _isSaving ? 'Enregistrement...' : 'Publier la recette',
+          style: AppTextStyles.button.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.card,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.card,
+          elevation: 0,
+          minimumSize: const Size(double.infinity, 60),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      ),
+    );
+  }
+
+  TextStyle _inputText(ColorScheme colors) =>
+      AppTextStyles.body.copyWith(color: colors.onSurface);
+
+  InputDecoration _decoration(
+    ColorScheme colors, {
+    String? hint,
+    String? suffix,
+    double height = 50,
+    double radius = 14,
+    double horizontal = 14,
+    double? vertical,
+  }) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radius),
+      borderSide: BorderSide(color: color),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: AppTextStyles.body.copyWith(
+        fontSize: 14,
+        color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+      ),
+      suffixText: suffix,
+      suffixStyle: AppTextStyles.caption.copyWith(
+        fontWeight: FontWeight.w500,
+        color: colors.onSurfaceVariant,
+      ),
+      filled: false,
+      isDense: true,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: horizontal,
+        vertical: vertical ?? (height - 20) / 2,
+      ),
+      enabledBorder: border(AppColors.outlineMuted),
+      focusedBorder: border(AppColors.primary),
+      errorBorder: border(AppColors.error),
+      focusedErrorBorder: border(AppColors.error),
+      border: border(AppColors.outlineMuted),
+    );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title});
+class _Card extends StatelessWidget {
+  const _Card({required this.children, required this.gap});
+
+  final List<Widget> children;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (var i = 0; i < children.length; i++) ...<Widget>[
+            if (i > 0) SizedBox(height: gap),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CardTitle extends StatelessWidget {
+  const _CardTitle(this.title);
 
   final String title;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.w600),
+    return Text(
+      title,
+      style: AppTextStyles.subtitle.copyWith(
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
 }
 
-class _IngredientField extends StatelessWidget {
-  const _IngredientField({
-    required this.input,
-    required this.index,
-    required this.canRemove,
-    required this.onRemove,
+class _Labeled extends StatelessWidget {
+  const _Labeled({
+    required this.label,
+    required this.child,
+    this.small = false,
   });
 
-  final _IngredientInput input;
-  final int index;
-  final bool canRemove;
-  final VoidCallback onRemove;
+  final String label;
+  final Widget child;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: <Widget>[
-            AppTextField(
-              controller: input.nameController,
-              labelText: 'Ingrédient ${index + 1}',
-              hintText: 'Ex. Tomate',
-              validator: (value) =>
-                  RecipeValidators.required(value, 'L’ingrédient'),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: AppTextField(
-                    controller: input.quantityController,
-                    labelText: 'Quantité',
-                    keyboardType: TextInputType.number,
-                    validator: (value) =>
-                        RecipeValidators.positiveNumber(value, 'La quantité'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          label,
+          style: (small ? AppTextStyles.badge : AppTextStyles.caption).copyWith(
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 6),
+        child,
+      ],
+    );
+  }
+}
+
+class _Segmented extends StatelessWidget {
+  const _Segmented({
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> options;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: <Widget>[
+          for (var i = 0; i < options.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onSelected(options[i]),
+                child: Container(
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: options[i] == selected
+                        ? colors.surface
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(11),
+                    boxShadow: options[i] == selected
+                        ? const <BoxShadow>[
+                            BoxShadow(
+                              color: AppColors.border,
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    options[i],
+                    style: AppTextStyles.buttonSmall.copyWith(
+                      fontSize: 13,
+                      color: options[i] == selected
+                          ? AppColors.tonalText
+                          : colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 90,
-                  child: AppTextField(
-                    controller: input.unitController,
-                    labelText: 'Unité',
-                    validator: (value) =>
-                        RecipeValidators.required(value, 'L’unité'),
-                  ),
-                ),
-                if (canRemove)
-                  IconButton(
-                    tooltip: 'Supprimer cet ingrédient',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: onRemove,
-                  ),
-              ],
+              ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StepperButton extends StatelessWidget {
+  const _StepperButton({
+    required this.tooltip,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Center(
+              child: Text(
+                label,
+                style: AppTextStyles.button.copyWith(
+                  fontSize: 18,
+                  color: onTap == null
+                      ? foreground.withValues(alpha: 0.4)
+                      : foreground,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _StepField extends StatelessWidget {
-  const _StepField({
-    required this.input,
-    required this.index,
-    required this.canRemove,
-    required this.canMoveUp,
-    required this.canMoveDown,
-    required this.onMoveUp,
-    required this.onMoveDown,
-    required this.onRemove,
+class _RemoveButton extends StatelessWidget {
+  const _RemoveButton({
+    required this.tooltip,
+    required this.onTap,
+    required this.top,
   });
 
-  final _StepInput input;
-  final int index;
-  final bool canRemove;
-  final bool canMoveUp;
-  final bool canMoveDown;
-  final VoidCallback onMoveUp;
-  final VoidCallback onMoveDown;
-  final VoidCallback onRemove;
+  final String tooltip;
+  final VoidCallback onTap;
+  final double top;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            CircleAvatar(radius: 14, child: Text('${index + 1}')),
-            const SizedBox(width: 12),
-            Expanded(
-              child: AppTextField(
-                controller: input.controller,
-                labelText: 'Étape ${index + 1}',
-                hintText: 'Décrivez cette étape',
-                maxLines: 3,
-                validator: (value) =>
-                    RecipeValidators.required(value, 'L’étape'),
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: AppColors.errorSoftBg,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: const SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(
+                Icons.remove_rounded,
+                size: 16,
+                color: AppColors.error,
               ),
             ),
-            // Point B2 : flèches pour déplacer une étape vers le haut/bas.
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                IconButton(
-                  tooltip: 'Monter cette étape',
-                  icon: const Icon(Icons.arrow_upward),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 30,
-                  ),
-                  onPressed: canMoveUp ? onMoveUp : null,
-                ),
-                IconButton(
-                  tooltip: 'Descendre cette étape',
-                  icon: const Icon(Icons.arrow_downward),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 30,
-                  ),
-                  onPressed: canMoveDown ? onMoveDown : null,
-                ),
-              ],
-            ),
-            if (canRemove)
-              IconButton(
-                tooltip: 'Supprimer cette étape',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: onRemove,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: DashedBorder(
+        color: AppColors.sage,
+        fill: AppColors.freshBadgeBg,
+        child: SizedBox(
+          height: 46,
+          child: Center(
+            child: Text(
+              label,
+              style: AppTextStyles.buttonSmall.copyWith(
+                color: AppColors.tonalText,
               ),
-          ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TagChip extends StatelessWidget {
+  const _TagChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : colors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.chipBorder,
+          ),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            label,
+            style: AppTextStyles.buttonSmall.copyWith(
+              fontSize: 13,
+              color: selected ? AppColors.card : colors.onSurface,
+            ),
+          ),
         ),
       ),
     );
