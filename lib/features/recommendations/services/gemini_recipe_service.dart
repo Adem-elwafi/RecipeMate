@@ -129,6 +129,7 @@ class GeminiRecipeService {
     final allergiesText = profile.allergies.isEmpty
         ? 'Aucune'
         : profile.allergies.join(', ');
+    final calorieGoal = profile.calorieGoal ?? 2000;
 
     return 'Tu es un chef cuisinier français expert en cuisine anti-gaspi.\n'
         'Propose UNE idée de recette rapide et savoureuse en français.\n'
@@ -136,7 +137,7 @@ class GeminiRecipeService {
         'Autres ingrédients disponibles : $availableText.\n'
         'Régimes du profil : $dietsText.\n'
         'Allergies à exclure impérativement : $allergiesText.\n'
-        'Objectif calorique journalier : ${profile.calorieGoal} kcal.\n'
+        'Objectif calorique journalier : $calorieGoal kcal.\n'
         'Format souhaité : Titre accrocheur, temps de préparation, '
         'ingrédients utilisés et 3 étapes courtes.';
   }
@@ -223,9 +224,10 @@ class GeminiRecipeService {
         ? 'Priorité anti-gaspi sur : ${expiringItems.map((i) => '${i.ingredient.name} (${i.shortExpirationLabel})').join(', ')}.'
         : 'Ingrédients sélectionnés : $leadNames.';
 
+    final calorieGoal = profile.calorieGoal ?? 2000;
     return '$recipeTitle · $prepMinutes min\n\n'
         '$focusDetail\n'
-        'Recette adaptée à votre profil $dietLine ($allergyLine, objectif ${profile.calorieGoal} kcal/j) :\n\n'
+        'Recette adaptée à votre profil $dietLine ($allergyLine, objectif $calorieGoal kcal/j) :\n\n'
         '1. Préparez et émincez $leadNames en morceaux réguliers.\n'
         '2. Faites revenir ou assemblez à froid avec un filet d’huile d’olive, des herbes et une pointe de citron.\n'
         '3. Servez aussitôt pour profiter de toute la fraîcheur sans rien gaspiller.\n\n'

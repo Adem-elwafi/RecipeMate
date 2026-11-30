@@ -8,6 +8,7 @@ import 'package:recipemate/core/models/user_profile.dart';
 import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/core/theme/app_text_styles.dart';
+import 'package:recipemate/core/utils/allergy_labels.dart';
 import 'package:recipemate/shared/widgets/app_snack_bar.dart';
 import 'package:recipemate/shared/widgets/app_text_field.dart';
 
@@ -836,6 +837,29 @@ class _EditProfileForm extends ConsumerStatefulWidget {
 }
 
 class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
+  static const List<String> _dietSuggestions = <String>[
+    'Healthy',
+    'Végétarien',
+    'Vegan',
+    'Sans gluten',
+    'Sans lactose',
+    'Keto',
+    'Riche en protéines',
+    'Halal',
+  ];
+
+  static const List<String> _allergySuggestions = <String>[
+    'Gluten',
+    'Lait',
+    'Œufs',
+    'Arachides',
+    'Fruits à coque',
+    'Poisson',
+    'Crustacés',
+    'Soja',
+    'Sésame',
+  ];
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _bioController;
@@ -843,10 +867,15 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   late final TextEditingController _weightController;
   late final TextEditingController _heightController;
   late final TextEditingController _goalController;
+  late final TextEditingController _excludedInputController;
   late final TextEditingController _caloriesController;
   late final TextEditingController _proteinController;
   late final TextEditingController _carbsController;
   late final TextEditingController _fatController;
+
+  late final Set<String> _selectedDiets;
+  late final Set<String> _selectedAllergies;
+  late final List<String> _excludedIngredients;
 
   bool _isSaving = false;
 
@@ -864,6 +893,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
       text: profile.height?.toString() ?? '',
     );
     _goalController = TextEditingController(text: profile.goal ?? '');
+    _excludedInputController = TextEditingController();
     _caloriesController = TextEditingController(
       text: profile.calorieGoal?.toString() ?? '',
     );
@@ -876,6 +906,13 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
     _fatController = TextEditingController(
       text: profile.fatGoal?.toString() ?? '',
     );
+    _selectedDiets = Set<String>.from(profile.diets);
+    _selectedAllergies = Set<String>.from(
+      AllergyLabels.correctAll(profile.allergies),
+    );
+    _excludedIngredients = List<String>.from(
+      AllergyLabels.correctAll(profile.excludedIngredients),
+    );
   }
 
   @override
@@ -886,11 +923,26 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
     _weightController.dispose();
     _heightController.dispose();
     _goalController.dispose();
+    _excludedInputController.dispose();
     _caloriesController.dispose();
     _proteinController.dispose();
     _carbsController.dispose();
     _fatController.dispose();
     super.dispose();
+  }
+
+  void _addExcludedIngredient() {
+    final raw = _excludedInputController.text.trim();
+    if (raw.isEmpty) {
+      return;
+    }
+    final normalized = AllergyLabels.correct(raw);
+    if (!_excludedIngredients.any(
+      (item) => item.toLowerCase() == normalized.toLowerCase(),
+    )) {
+      setState(() => _excludedIngredients.add(normalized));
+    }
+    _excludedInputController.clear();
   }
 
   double? _parsePositive(String text) {
@@ -911,6 +963,7 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
+    _addExcludedIngredient();
     setState(() => _isSaving = true);
     try {
       final updated = widget.profile.copyWith(
@@ -923,6 +976,9 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
         goal: _goalController.text.trim().isEmpty
             ? null
             : _goalController.text.trim(),
+        diets: _selectedDiets.toList(growable: false),
+        allergies: AllergyLabels.correctAll(_selectedAllergies),
+        excludedIngredients: AllergyLabels.correctAll(_excludedIngredients),
         calorieGoal: _parsePositive(_caloriesController.text)?.toInt(),
         proteinGoal: _parsePositive(_proteinController.text),
         carbsGoal: _parsePositive(_carbsController.text),
@@ -949,6 +1005,12 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final dietOptions = <String>{..._dietSuggestions, ..._selectedDiets};
+    final allergyOptions = <String>{
+      ..._allergySuggestions,
+      ..._selectedAllergies,
+    };
+
     return SingleChildScrollView(
       child: Form(
         key: _formKey,
@@ -1011,6 +1073,118 @@ class _EditProfileFormState extends ConsumerState<_EditProfileForm> {
               labelText: 'Objectif alimentaire',
               hintText: 'Ex. Perte de poids',
             ),
+            const SizedBox(height: 14),
+            Text(
+              'Régimes alimentaires',
+              style: AppTextStyles.captionMedium.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final diet in dietOptions)
+                  FilterChip(
+                    label: Text(
+                      diet,
+                      style: AppTextStyles.caption.copyWith(
+                        color: _selectedDiets.contains(diet)
+                            ? colors.onPrimaryContainer
+                            : colors.onSurface,
+                      ),
+                    ),
+                    selected: _selectedDiets.contains(diet),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _selectedDiets.add(diet);
+                      } else {
+                        _selectedDiets.remove(diet);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Allergies',
+              style: AppTextStyles.captionMedium.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final allergy in allergyOptions)
+                  FilterChip(
+                    label: Text(
+                      allergy,
+                      style: AppTextStyles.caption.copyWith(
+                        color: _selectedAllergies.contains(allergy)
+                            ? colors.onPrimaryContainer
+                            : colors.onSurface,
+                      ),
+                    ),
+                    selected: _selectedAllergies.contains(allergy),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _selectedAllergies.add(allergy);
+                      } else {
+                        _selectedAllergies.remove(allergy);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Ingrédients exclus',
+              style: AppTextStyles.captionMedium.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Expanded(
+                  child: AppTextField(
+                    controller: _excludedInputController,
+                    hintText: 'Ex. Coriandre, champignons',
+                    textInputAction: TextInputAction.done,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: 'Ajouter un ingrédient exclu',
+                  onPressed: _addExcludedIngredient,
+                  icon: const Icon(Icons.add_rounded),
+                ),
+              ],
+            ),
+            if (_excludedIngredients.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final item in _excludedIngredients)
+                    InputChip(
+                      label: Text(
+                        item,
+                        style: AppTextStyles.caption.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      onDeleted: () =>
+                          setState(() => _excludedIngredients.remove(item)),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             Text('Objectifs nutritionnels', style: AppTextStyles.subtitle),
             const SizedBox(height: 8),

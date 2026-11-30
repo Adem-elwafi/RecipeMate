@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recipemate/core/data/mock_data.dart';
 import 'package:recipemate/core/data/recipe_api.dart';
-import 'package:recipemate/core/data/recipe_database.dart';
 import 'package:recipemate/core/models/recipe.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 
 /// Looks up a recipe in the API cache or fake catalogue, falling back to the first one.
 Recipe findRecipeById(String recipeId) {
@@ -15,10 +15,9 @@ Recipe findRecipeById(String recipeId) {
   return MockData.recipes.first;
 }
 
-/// Ids of the ingredients currently available in the fridge, from the
-/// database (used to seed the "in fridge" state of the recipe sheet).
+/// Ids of the ingredients currently available in the pantry/fridge.
 final fridgeIngredientIdsProvider = Provider<Set<String>>((ref) {
-  final fridgeItems = ref.watch(recipeDatabaseProvider).fridgeItems;
+  final fridgeItems = ref.watch(pantryItemsProvider);
   return fridgeItems.map((item) => item.ingredient.id).toSet();
 });
 

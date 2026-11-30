@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/features/cooking_mode/step_durations.dart';
-import 'package:recipemate/features/recipe_details/recipe_lookup.dart';
 
 /// State of the immersive cooking flow for one recipe.
 class CookingState {
@@ -22,7 +22,10 @@ class CookingState {
   final bool isRunning;
   final bool isCompleted;
 
-  bool get hasTimer => stepDurations[currentStep] > 0;
+  bool get hasTimer =>
+      currentStep >= 0 &&
+      currentStep < stepDurations.length &&
+      stepDurations[currentStep] > 0;
 
   CookingState copyWith({
     int? currentStep,
@@ -47,14 +50,22 @@ class CookingController extends FamilyNotifier<CookingState, String> {
 
   @override
   CookingState build(String recipeId) {
-    final recipe = findRecipeById(recipeId);
-    final durations = buildStepDurations(recipe);
+    final recipe = ref.watch(recipeByIdProvider(recipeId));
     ref.onDispose(_stopTimer);
+    if (recipe == null || recipe.instructions.isEmpty) {
+      return const CookingState(
+        currentStep: 0,
+        totalSteps: 0,
+        stepDurations: <int>[],
+        remainingSeconds: 0,
+      );
+    }
+    final durations = buildStepDurations(recipe);
     return CookingState(
       currentStep: 0,
       totalSteps: recipe.instructions.length,
       stepDurations: durations,
-      remainingSeconds: durations.first,
+      remainingSeconds: durations.isEmpty ? 0 : durations.first,
     );
   }
 
@@ -64,17 +75,20 @@ class CookingController extends FamilyNotifier<CookingState, String> {
   }
 
   void goToStep(int index) {
-    if (index < 0 || index >= state.totalSteps) return;
+    if (state.totalSteps == 0 || index < 0 || index >= state.totalSteps) return;
     _stopTimer();
     state = state.copyWith(
       currentStep: index,
-      remainingSeconds: state.stepDurations[index],
+      remainingSeconds: index < state.stepDurations.length
+          ? state.stepDurations[index]
+          : 0,
       isRunning: false,
       isCompleted: false,
     );
   }
 
   void nextStep() {
+    if (state.totalSteps == 0) return;
     if (state.currentStep >= state.totalSteps - 1) {
       _stopTimer();
       state = state.copyWith(isRunning: false, isCompleted: true);
@@ -84,11 +98,12 @@ class CookingController extends FamilyNotifier<CookingState, String> {
   }
 
   void previousStep() {
-    if (state.currentStep <= 0) return;
+    if (state.totalSteps == 0 || state.currentStep <= 0) return;
     goToStep(state.currentStep - 1);
   }
 
   void toggleTimer() {
+    if (state.totalSteps == 0 || !state.hasTimer) return;
     if (state.isRunning) {
       _stopTimer();
       state = state.copyWith(isRunning: false);
@@ -112,6 +127,10 @@ class CookingController extends FamilyNotifier<CookingState, String> {
   }
 
   void resetTimer() {
+    if (state.totalSteps == 0 ||
+        state.currentStep >= state.stepDurations.length) {
+      return;
+    }
     _stopTimer();
     state = state.copyWith(
       remainingSeconds: state.stepDurations[state.currentStep],
@@ -121,6 +140,9 @@ class CookingController extends FamilyNotifier<CookingState, String> {
 
   void restart() {
     _stopTimer();
+    if (state.totalSteps == 0 || state.stepDurations.isEmpty) {
+      return;
+    }
     state = state.copyWith(
       currentStep: 0,
       remainingSeconds: state.stepDurations.first,

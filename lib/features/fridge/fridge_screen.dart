@@ -10,6 +10,7 @@ import 'package:recipemate/features/fridge/widgets/fridge_item_card.dart';
 import 'package:recipemate/features/fridge/widgets/fridge_quick_add_card.dart';
 import 'package:recipemate/features/fridge/widgets/fridge_stats_banner.dart';
 import 'package:recipemate/features/recommendations/providers/recommendations_provider.dart';
+import 'package:recipemate/shared/widgets/recipemate_app_bar.dart';
 
 /// Main Mon Frigo screen for managing available ingredients and expirations.
 class FridgeScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,9 @@ class _FridgeScreenState extends ConsumerState<FridgeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.cream,
+      appBar: const RecipeMateAppBar(),
       body: SafeArea(
+        top: false,
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.only(top: 20, bottom: 28),

@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:recipemate/core/data/mock_data.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/features/fridge/providers/fridge_provider.dart';
 import 'package:recipemate/features/recommendations/providers/recommendations_provider.dart';
 import 'package:recipemate/features/recommendations/services/matching_service.dart';
 import 'package:recipemate/features/recommendations/widgets/gemini_idea_card.dart';
 import 'package:recipemate/features/recommendations/widgets/recipe_match_card.dart';
+import 'package:recipemate/shared/widgets/recipemate_app_bar.dart';
 
 /// AI Recommendations screen ("07 · Recettes IA") ranking recipes by fridge match.
 class RecommendationsScreen extends ConsumerStatefulWidget {
@@ -31,9 +35,11 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
     try {
       final fridgeItems = ref.read(fridgeProvider).items;
       final service = ref.read(geminiRecipeServiceProvider);
+      final profile =
+          ref.read(activeUserProfileProvider) ?? MockData.defaultUser;
       final suggestion = await service.generateAntiWasteIdea(
         fridgeItems: fridgeItems,
-        profile: MockData.defaultUser,
+        profile: profile,
       );
       if (!mounted) {
         return;
@@ -83,7 +89,8 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
     final fridgeState = ref.watch(fridgeProvider);
     final activeSort = ref.watch(recommendationSortProvider);
     final results = ref.watch(recommendationsProvider);
-    const user = MockData.defaultUser;
+    final user = ref.watch(activeUserProfileProvider) ?? MockData.defaultUser;
+    final favoriteIds = ref.watch(favoriteIdsSetProvider);
 
     final ingredientLabel = fridgeState.totalCount == 1
         ? '1 ingrédient'
@@ -91,13 +98,15 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
     final profilePill = user.allergies.isEmpty
         ? 'Profil : ${user.diets.firstOrNull ?? 'Équilibré'}'
         : 'Sans ${user.allergies.join(', ').toLowerCase()}';
-    final caloriePill = 'Objectif : ${user.calorieGoal} kcal';
+    final calorieGoal = user.calorieGoal ?? 2000;
+    final caloriePill = 'Objectif : $calorieGoal kcal';
 
     final countLabel = results.length <= 1 ? 'recette' : 'recettes';
     final foundLabel = results.length <= 1 ? ' trouvée' : ' trouvées';
 
     return Scaffold(
       backgroundColor: AppColors.cream,
+      appBar: const RecipeMateAppBar(),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -136,6 +145,12 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
                     RecipeMatchCard(
                       key: ValueKey(results[i].recipe.id),
                       result: results[i],
+                      isFavorite: favoriteIds.contains(results[i].recipe.id),
+                      onToggleFavorite: () => unawaited(
+                        ref
+                            .read(favoriteActionsProvider)
+                            .toggleFavorite(results[i].recipe.id),
+                      ),
                       onViewRecipe: () =>
                           context.push('/recipe/${results[i].recipe.id}'),
                     ),
@@ -199,6 +214,7 @@ class _RecommendationsHeroHeader extends StatelessWidget {
               ),
             ),
             SafeArea(
+              top: false,
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),

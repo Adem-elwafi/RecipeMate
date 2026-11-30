@@ -1,15 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:recipemate/core/data/recipe_database.dart';
 import 'package:recipemate/core/models/recipe.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/core/theme/app_text_styles.dart';
 import 'package:recipemate/features/cooking_mode/controllers/cooking_controller.dart';
 import 'package:recipemate/features/cooking_mode/step_durations.dart';
-import 'package:recipemate/features/recipe_details/recipe_lookup.dart';
 import 'package:recipemate/shared/widgets/app_buttons.dart';
+import 'package:recipemate/shared/widgets/secondary_app_bar.dart';
 
 /// Immersive step-by-step cooking screen with a per-step timer.
 /// Owned by Molka.
@@ -18,27 +21,79 @@ class CookingModeScreen extends ConsumerWidget {
 
   final String? recipeId;
 
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recipe = findRecipeById(recipeId ?? 'rec_1');
+    final colors = Theme.of(context).colorScheme;
+    final resolvedId = recipeId ?? 'rec_1';
+    final recipe = ref.watch(recipeByIdProvider(resolvedId));
+
+    if (recipe == null) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: const SecondaryAppBar(title: 'Mode cuisine'),
+        body: _EmptyCookingState(
+          title: 'Recette introuvable',
+          message: 'Cette recette n’est plus disponible.',
+          onBack: () => _goBack(context),
+        ),
+      );
+    }
+
     final state = ref.watch(cookingControllerProvider(recipe.id));
     final controller = ref.read(cookingControllerProvider(recipe.id).notifier);
-    final instruction = recipe.instructions[state.currentStep];
-    final isLastStep = state.currentStep == state.totalSteps - 1;
 
     ref.listen(cookingControllerProvider(recipe.id), (previous, next) {
-      if (next.isCompleted) {
+      if (!(previous?.isCompleted ?? false) && next.isCompleted) {
         _completeRecipe(context, ref, recipe);
       }
     });
 
+    if (recipe.instructions.isEmpty || state.totalSteps == 0) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          leading: IconButton(
+            icon: Icon(Icons.close_rounded, color: colors.onSurface),
+            onPressed: () => _goBack(context),
+          ),
+          title: Text(
+            recipe.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.captionMedium.copyWith(
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+        body: _EmptyCookingState(
+          title: 'Aucune étape disponible',
+          message:
+              'Cette recette ne contient pas encore d’étapes de préparation.',
+          onBack: () => _goBack(context),
+        ),
+      );
+    }
+
+    final safeStep = state.currentStep.clamp(0, recipe.instructions.length - 1);
+    final instruction = recipe.instructions[safeStep];
+    final isLastStep = safeStep == state.totalSteps - 1;
+
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.cream,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
+          icon: Icon(Icons.close_rounded, color: colors.onSurface),
+          onPressed: () => _goBack(context),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,11 +102,15 @@ class CookingModeScreen extends ConsumerWidget {
               recipe.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.captionMedium,
+              style: AppTextStyles.captionMedium.copyWith(
+                color: colors.onSurface,
+              ),
             ),
             Text(
-              'Étape ${state.currentStep + 1} sur ${state.totalSteps}',
-              style: AppTextStyles.caption,
+              'Étape ${safeStep + 1} sur ${state.totalSteps}',
+              style: AppTextStyles.caption.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -74,7 +133,10 @@ class CookingModeScreen extends ConsumerWidget {
                 const SizedBox(width: 4),
                 Text(
                   'Écran actif',
-                  style: AppTextStyles.badge.copyWith(fontSize: 11),
+                  style: AppTextStyles.badge.copyWith(
+                    fontSize: 11,
+                    color: AppColors.tonalGreenText,
+                  ),
                 ),
               ],
             ),
@@ -102,6 +164,7 @@ class CookingModeScreen extends ConsumerWidget {
     CookingController controller,
     bool isLastStep,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       child: Column(
@@ -112,15 +175,26 @@ class CookingModeScreen extends ConsumerWidget {
           const SizedBox(height: 22),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(stepTitle(instruction), style: AppTextStyles.title),
+            child: Text(
+              stepTitle(instruction),
+              style: AppTextStyles.title.copyWith(color: colors.onSurface),
+            ),
           ),
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(instruction, style: AppTextStyles.bodySecondary),
+            child: Text(
+              instruction,
+              style: AppTextStyles.bodySecondary.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
           ),
           const SizedBox(height: 24),
-          if (state.hasTimer) _timerCard(state, controller) else _noTimerCard(),
+          if (state.hasTimer)
+            _timerCard(context, state, controller)
+          else
+            _noTimerCard(context),
           const SizedBox(height: 24),
           Row(
             children: [
@@ -218,19 +292,24 @@ class CookingModeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _timerCard(CookingState state, CookingController controller) {
+  Widget _timerCard(
+    BuildContext context,
+    CookingState state,
+    CookingController controller,
+  ) {
+    final colors = Theme.of(context).colorScheme;
     final status = state.isRunning
         ? 'En cours'
         : (state.remainingSeconds == 0 ? 'Terminé' : 'Prêt à démarrer');
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: colors.outlineVariant),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14292D27),
+            color: AppColors.cardShadow,
             blurRadius: 20,
             offset: Offset(0, 6),
           ),
@@ -244,18 +323,31 @@ class CookingModeScreen extends ConsumerWidget {
               fontSize: 44,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.02 * 44,
-              color: state.isRunning
-                  ? AppColors.primary
-                  : AppColors.textPrimary,
+              color: state.isRunning ? colors.primary : colors.onSurface,
             ),
           ),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Minuteur', style: AppTextStyles.captionMedium),
-              Text(' · ', style: AppTextStyles.caption),
-              Text(status, style: AppTextStyles.caption),
+              Text(
+                'Minuteur',
+                style: AppTextStyles.captionMedium.copyWith(
+                  color: colors.onSurface,
+                ),
+              ),
+              Text(
+                ' · ',
+                style: AppTextStyles.caption.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                status,
+                style: AppTextStyles.caption.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -297,7 +389,7 @@ class CookingModeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _noTimerCard() {
+  Widget _noTimerCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -309,18 +401,26 @@ class CookingModeScreen extends ConsumerWidget {
         children: [
           const Icon(Icons.schedule_rounded, color: AppColors.primary),
           const SizedBox(width: 10),
-          Text(
-            'Cette étape ne nécessite pas de minuteur.',
-            style: AppTextStyles.bodySecondary,
+          Expanded(
+            child: Text(
+              'Cette étape ne nécessite pas de minuteur.',
+              style: AppTextStyles.bodySecondary.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// Marks the recipe as finished: deducts used ingredients from the fridge
-  /// and adds the nutrition to today's totals (see `RecipeDatabase`).
+  /// Marks the recipe as finished: deducts used ingredients via
+  /// [pantryControllerProvider] (Firestore when signed in, local fallback
+  /// otherwise) and mirrors to [recipeDatabaseProvider] for popularity/stats.
   void _completeRecipe(BuildContext context, WidgetRef ref, Recipe recipe) {
+    unawaited(
+      ref.read(pantryControllerProvider.notifier).consumeForRecipe(recipe),
+    );
     ref.read(recipeDatabaseProvider.notifier).recordRecipeCompletion(recipe);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -339,6 +439,7 @@ class CookingModeScreen extends ConsumerWidget {
     Recipe recipe,
     CookingController controller,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -359,23 +460,80 @@ class CookingModeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 22),
-            Text('Bravo, c’est prêt !', style: AppTextStyles.titleLarge),
+            Text(
+              'Bravo, c’est prêt !',
+              style: AppTextStyles.titleLarge.copyWith(color: colors.onSurface),
+            ),
             const SizedBox(height: 10),
             Text(
               'Vous avez terminé « ${recipe.title} ».\nBon appétit !',
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodySecondary,
+              style: AppTextStyles.bodySecondary.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 26),
             PrimaryButton(
               label: 'Retour à la recette',
               icon: Icons.arrow_back_rounded,
-              onPressed: () => context.pop(),
+              onPressed: () => _goBack(context),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: controller.restart,
               child: const Text('Recommencer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyCookingState extends StatelessWidget {
+  const _EmptyCookingState({
+    required this.title,
+    required this.message,
+    required this.onBack,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.restaurant_menu_rounded,
+              size: 56,
+              color: colors.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: AppTextStyles.title.copyWith(color: colors.onSurface),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: AppTextStyles.bodySecondary.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Retour à la recette',
+              icon: Icons.arrow_back_rounded,
+              onPressed: onBack,
             ),
           ],
         ),

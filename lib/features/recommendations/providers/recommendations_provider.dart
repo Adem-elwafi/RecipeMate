@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recipemate/core/data/mock_data.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/features/fridge/providers/fridge_provider.dart';
 import 'package:recipemate/features/recommendations/models/recipe_match_result.dart';
 import 'package:recipemate/features/recommendations/services/gemini_recipe_service.dart';
@@ -22,16 +23,20 @@ final recommendationSortProvider = StateProvider<RecommendationSort>(
   (ref) => RecommendationSort.match,
 );
 
-/// Ranked recipe recommendations computed reactively from the user's fridge.
+/// Ranked recipe recommendations computed reactively from the user's fridge,
+/// the unified recipe catalog, and the active user profile.
 final recommendationsProvider = Provider<List<RecipeMatchResult>>((ref) {
   final fridgeState = ref.watch(fridgeProvider);
   final sort = ref.watch(recommendationSortProvider);
   final matchingService = ref.watch(matchingServiceProvider);
+  final catalogRecipes = ref.watch(allCatalogRecipesProvider);
+  final userProfile =
+      ref.watch(activeUserProfileProvider) ?? MockData.defaultUser;
 
   return matchingService.rankRecipes(
-    recipes: MockData.recipes,
+    recipes: catalogRecipes,
     fridgeItems: fridgeState.items,
-    userProfile: MockData.defaultUser,
+    userProfile: userProfile,
     sort: sort,
   );
 });

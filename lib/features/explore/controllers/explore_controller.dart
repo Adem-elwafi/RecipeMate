@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recipemate/core/data/recipe_api.dart';
 import 'package:recipemate/core/models/difficulty.dart';
 import 'package:recipemate/core/models/recipe.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 
 /// Sorting options available on the explore screen.
 enum RecipeSortOption { relevance, popularity, prepTime, calories }
@@ -146,17 +147,27 @@ class SearchSuggestion {
   final String? recipeId;
 }
 
-/// Recipes matching the current query and filters from the API, already sorted.
+/// Recipes matching the current query and filters across the unified catalog
+/// ([allCatalogRecipesProvider]) and TheMealDB API results, already sorted.
 final filteredRecipesProvider = Provider<List<Recipe>>((ref) {
   final filters = ref.watch(exploreControllerProvider);
   final query = _normalize(filters.query.trim());
   if (query.isEmpty) return const <Recipe>[];
 
+  final catalogRecipes = ref.watch(allCatalogRecipesProvider);
   final asyncResults = ref.watch(searchRecipesProvider);
-  final apiRecipes = asyncResults.value ?? const <Recipe>[];
-  if (apiRecipes.isEmpty) return const <Recipe>[];
+  final apiRecipes = asyncResults.valueOrNull ?? const <Recipe>[];
 
-  final recipes = apiRecipes.where((recipe) {
+  final byId = <String, Recipe>{};
+  for (final recipe in catalogRecipes) {
+    byId[recipe.id] = recipe;
+  }
+  for (final recipe in apiRecipes) {
+    byId.putIfAbsent(recipe.id, () => recipe);
+  }
+  if (byId.isEmpty) return const <Recipe>[];
+
+  final recipes = byId.values.where((recipe) {
     final matchesQuery =
         query.isEmpty ||
         _normalize(recipe.title).contains(query) ||
@@ -202,16 +213,25 @@ final filteredRecipesProvider = Provider<List<Recipe>>((ref) {
   return recipes;
 });
 
-/// Suggestions built from current search API results.
+/// Suggestions built from unified catalog and search API results.
 final searchSuggestionsProvider = Provider<List<SearchSuggestion>>((ref) {
   final query = _normalize(ref.watch(exploreControllerProvider).query.trim());
   if (query.isEmpty) return const <SearchSuggestion>[];
 
+  final catalogRecipes = ref.watch(allCatalogRecipesProvider);
   final asyncResults = ref.watch(searchRecipesProvider);
-  final apiRecipes = asyncResults.value ?? const <Recipe>[];
+  final apiRecipes = asyncResults.valueOrNull ?? const <Recipe>[];
+
+  final byId = <String, Recipe>{};
+  for (final recipe in catalogRecipes) {
+    byId[recipe.id] = recipe;
+  }
+  for (final recipe in apiRecipes) {
+    byId.putIfAbsent(recipe.id, () => recipe);
+  }
 
   final suggestions = <SearchSuggestion>[];
-  for (final recipe in apiRecipes) {
+  for (final recipe in byId.values) {
     if (_normalize(recipe.title).contains(query)) {
       suggestions.add(
         SearchSuggestion(

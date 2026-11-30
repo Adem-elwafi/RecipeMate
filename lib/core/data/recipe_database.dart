@@ -4,6 +4,7 @@ import 'package:recipemate/core/models/daily_nutrition.dart';
 import 'package:recipemate/core/models/fridge_item.dart';
 import 'package:recipemate/core/models/recipe.dart';
 import 'package:recipemate/core/models/recipe_completion.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 
 /// State of the recipes database: fridge stock, today's nutrition totals
 /// and the record of finished recipes.
@@ -145,20 +146,24 @@ const kPopularCompletionThreshold = 2;
 
 /// Number of times each recipe has been finished, by recipe id.
 final recipeCompletionCountsProvider = Provider<Map<String, int>>((ref) {
-  final completions = ref.watch(recipeDatabaseProvider).completions;
+  final localCompletions = ref.watch(recipeDatabaseProvider).completions;
+  final sourceCompletions = localCompletions.isNotEmpty
+      ? localCompletions
+      : ref.watch(recentCompletionsProvider);
   final counts = <String, int>{};
-  for (final completion in completions) {
+  for (final completion in sourceCompletions) {
     counts[completion.recipeId] = (counts[completion.recipeId] ?? 0) + 1;
   }
   return counts;
 });
 
-/// Popular recipes: recipes that have been initialized as finished by
-/// several people, sorted by completion count (most popular first).
+/// Popular recipes: recipes that have been finished at least
+/// [kPopularCompletionThreshold] times, sorted by completion count.
 final popularRecipesProvider = Provider<List<Recipe>>((ref) {
   final counts = ref.watch(recipeCompletionCountsProvider);
+  final catalog = ref.watch(allCatalogRecipesProvider);
   final popular =
-      MockData.recipes
+      catalog
           .where(
             (recipe) => (counts[recipe.id] ?? 0) >= kPopularCompletionThreshold,
           )

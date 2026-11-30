@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:recipemate/features/recipe_details/recipe_lookup.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
+import 'package:recipemate/core/utils/ingredient_matcher.dart';
 
 /// State of a recipe detail sheet: servings, checked ingredients and favorite.
 class RecipeDetailsState {
@@ -29,13 +30,19 @@ class RecipeDetailsController
     extends FamilyNotifier<RecipeDetailsState, String> {
   @override
   RecipeDetailsState build(String recipeId) {
-    final fridgeIds = ref.watch(fridgeIngredientIdsProvider);
-    final recipe = findRecipeById(recipeId);
+    final pantryItems = ref.watch(pantryItemsProvider);
+    final recipe = ref.watch(recipeByIdProvider(recipeId));
+    if (recipe == null) {
+      return const RecipeDetailsState(
+        servings: 2,
+        checkedIngredientIds: <String>{},
+      );
+    }
     return RecipeDetailsState(
       servings: recipe.servings,
       checkedIngredientIds: recipe.ingredients
+          .where((item) => IngredientMatcher.isAvailable(item, pantryItems))
           .map((item) => item.ingredient.id)
-          .where(fridgeIds.contains)
           .toSet(),
       isFavorite: recipe.isFavorite,
     );

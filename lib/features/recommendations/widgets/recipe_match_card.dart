@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/features/recommendations/models/recipe_match_result.dart';
 import 'package:recipemate/features/recommendations/widgets/match_donut.dart';
+import 'package:recipemate/shared/widgets/app_buttons.dart';
 
 /// Recipe recommendation card matching `07 · Recettes IA` in `RecipeMate.html`.
 class RecipeMatchCard extends StatelessWidget {
@@ -12,10 +13,14 @@ class RecipeMatchCard extends StatelessWidget {
     required this.result,
     required this.onViewRecipe,
     super.key,
+    this.isFavorite = false,
+    this.onToggleFavorite,
   });
 
   final RecipeMatchResult result;
   final VoidCallback onViewRecipe;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +101,22 @@ class RecipeMatchCard extends StatelessWidget {
                             label: 'Anti-gaspi',
                             backgroundColor: AppColors.orangeContainer,
                             textColor: AppColors.orangeText,
+                          ),
+                        ),
+                      if (onToggleFavorite != null)
+                        Positioned(
+                          right: 12,
+                          top: 12,
+                          child: Semantics(
+                            button: true,
+                            label: isFavorite
+                                ? 'Retirer des favoris'
+                                : 'Ajouter aux favoris',
+                            child: FavoriteButton(
+                              size: 38,
+                              isFavorite: isFavorite,
+                              onToggle: onToggleFavorite!,
+                            ),
                           ),
                         ),
                     ],

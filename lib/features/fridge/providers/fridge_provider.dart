@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:recipemate/core/data/mock_data.dart';
 import 'package:recipemate/core/models/fridge_item.dart';
 import 'package:recipemate/core/models/ingredient.dart';
 import 'package:recipemate/core/models/recipe.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
+import 'package:recipemate/core/utils/ingredient_matcher.dart';
 
 /// Category filter tabs displayed on the Mon Frigo screen.
 enum FridgeCategoryFilter {
@@ -178,12 +182,6 @@ int computePossibleRecipesCount(
     return 0;
   }
 
-  final fridgeIds = fridgeItems.map((item) => item.ingredient.id).toSet();
-  final fridgeNames = fridgeItems
-      .map((item) => normalizeIngredientName(item.ingredient.name))
-      .where((name) => name.isNotEmpty)
-      .toList();
-
   var count = 0;
   for (final recipe in recipes) {
     if (recipe.ingredients.isEmpty) {
@@ -192,21 +190,7 @@ int computePossibleRecipesCount(
 
     var matched = 0;
     for (final recipeIng in recipe.ingredients) {
-      if (fridgeIds.contains(recipeIng.ingredient.id)) {
-        matched++;
-        continue;
-      }
-
-      final targetName = normalizeIngredientName(recipeIng.ingredient.name);
-      if (targetName.isEmpty) {
-        continue;
-      }
-
-      final hasNameMatch = fridgeNames.any(
-        (fridgeName) =>
-            fridgeName.contains(targetName) || targetName.contains(fridgeName),
-      );
-      if (hasNameMatch) {
+      if (IngredientMatcher.isAvailable(recipeIng, fridgeItems)) {
         matched++;
       }
     }
@@ -220,19 +204,8 @@ int computePossibleRecipesCount(
 }
 
 /// Normalizes French ingredient names for accent-insensitive search & matching.
-String normalizeIngredientName(String raw) {
-  return raw
-      .trim()
-      .toLowerCase()
-      .replaceAll('œ', 'oe')
-      .replaceAll('æ', 'ae')
-      .replaceAll(RegExp('[éèêë]'), 'e')
-      .replaceAll(RegExp('[àâä]'), 'a')
-      .replaceAll(RegExp('[îï]'), 'i')
-      .replaceAll(RegExp('[ôö]'), 'o')
-      .replaceAll(RegExp('[ùûü]'), 'u')
-      .replaceAll('ç', 'c');
-}
+String normalizeIngredientName(String raw) =>
+    IngredientMatcher.normalizeName(raw);
 
 /// Immutable state for the fridge feature.
 @immutable
@@ -321,6 +294,10 @@ class FridgeState {
 }
 
 /// Manages fridge inventory, category filtering, and item CRUD actions.
+///
+/// When signed in with Firebase available, reads directly from
+/// [pantryItemsProvider] and writes through to [pantryControllerProvider]
+/// (`users/{uid}/pantry`). Otherwise falls back to a rich local demo inventory.
 class FridgeNotifier extends Notifier<FridgeState> {
   static const _ingCarrots = Ingredient(
     id: 'ing_carrots',
@@ -336,116 +313,134 @@ class FridgeNotifier extends Notifier<FridgeState> {
     defaultUnit: 'pièce',
   );
 
-  @override
-  FridgeState build() {
+  FridgeCategoryFilter _selectedCategory = FridgeCategoryFilter.all;
+
+  List<FridgeItem> _seedDemoItems() {
     final now = DateTime.now();
     DateTime dayOffset(int days) =>
         DateTime(now.year, now.month, now.day + days);
     final noDateFallback = dayOffset(30);
 
+    return <FridgeItem>[
+      FridgeItem(
+        id: 'fi_spinach',
+        ingredient: MockData.ingSpinach,
+        quantity: 150,
+        unit: 'g',
+        expirationDate: dayOffset(1),
+      ),
+      FridgeItem(
+        id: 'fi_feta',
+        ingredient: MockData.ingFeta,
+        quantity: 180,
+        unit: 'g',
+        expirationDate: dayOffset(2),
+      ),
+      FridgeItem(
+        id: 'fi_avocado',
+        ingredient: MockData.ingAvocado,
+        quantity: 2,
+        unit: 'pièce',
+        expirationDate: dayOffset(2),
+      ),
+      FridgeItem(
+        id: 'fi_salmon',
+        ingredient: MockData.ingSalmon,
+        quantity: 300,
+        unit: 'g',
+        expirationDate: dayOffset(3),
+      ),
+      FridgeItem(
+        id: 'fi_cherry_tomatoes',
+        ingredient: MockData.ingCherryTomatoes,
+        quantity: 250,
+        unit: 'g',
+        expirationDate: dayOffset(3),
+      ),
+      FridgeItem(
+        id: 'fi_chicken',
+        ingredient: MockData.ingChicken,
+        quantity: 350,
+        unit: 'g',
+        expirationDate: dayOffset(4),
+      ),
+      FridgeItem(
+        id: 'fi_berries',
+        ingredient: MockData.ingBerries,
+        quantity: 150,
+        unit: 'g',
+        expirationDate: dayOffset(4),
+      ),
+      FridgeItem(
+        id: 'fi_cucumber',
+        ingredient: MockData.ingCucumber,
+        quantity: 1,
+        unit: 'pièce',
+        expirationDate: dayOffset(5),
+      ),
+      FridgeItem(
+        id: 'fi_greek_yogurt',
+        ingredient: MockData.ingGreekYogurt,
+        quantity: 400,
+        unit: 'g',
+        expirationDate: dayOffset(7),
+      ),
+      FridgeItem(
+        id: 'fi_lemons',
+        ingredient: _ingLemons,
+        quantity: 3,
+        unit: 'pièce',
+        expirationDate: dayOffset(9),
+      ),
+      FridgeItem(
+        id: 'fi_carrots',
+        ingredient: _ingCarrots,
+        quantity: 6,
+        unit: 'pièce',
+        expirationDate: dayOffset(12),
+      ),
+      FridgeItem(
+        id: 'fi_eggs',
+        ingredient: MockData.ingEggs,
+        quantity: 6,
+        unit: 'pièce',
+        expirationDate: dayOffset(14),
+      ),
+      FridgeItem(
+        id: 'fi_olive_oil',
+        ingredient: MockData.ingOliveOil,
+        quantity: 750,
+        unit: 'ml',
+        expirationDate: noDateFallback,
+        hasExpirationDate: false,
+      ),
+      FridgeItem(
+        id: 'fi_chickpeas',
+        ingredient: MockData.ingChickpeas,
+        quantity: 1,
+        unit: 'boîte',
+        expirationDate: noDateFallback,
+        hasExpirationDate: false,
+      ),
+    ];
+  }
+
+  @override
+  FridgeState build() {
+    final uid = ref.watch(currentUidProvider);
+    final isFirebaseAvailable = ref.watch(firebaseAvailableProvider);
+
+    if (uid != null && isFirebaseAvailable) {
+      final pantryItems = ref.watch(pantryItemsProvider);
+      return FridgeState(
+        items: pantryItems,
+        selectedCategory: _selectedCategory,
+      );
+    }
+
     return FridgeState(
-      items: [
-        FridgeItem(
-          id: 'fi_spinach',
-          ingredient: MockData.ingSpinach,
-          quantity: 150,
-          unit: 'g',
-          expirationDate: dayOffset(1),
-        ),
-        FridgeItem(
-          id: 'fi_feta',
-          ingredient: MockData.ingFeta,
-          quantity: 180,
-          unit: 'g',
-          expirationDate: dayOffset(2),
-        ),
-        FridgeItem(
-          id: 'fi_avocado',
-          ingredient: MockData.ingAvocado,
-          quantity: 2,
-          unit: 'pièce',
-          expirationDate: dayOffset(2),
-        ),
-        FridgeItem(
-          id: 'fi_salmon',
-          ingredient: MockData.ingSalmon,
-          quantity: 300,
-          unit: 'g',
-          expirationDate: dayOffset(3),
-        ),
-        FridgeItem(
-          id: 'fi_cherry_tomatoes',
-          ingredient: MockData.ingCherryTomatoes,
-          quantity: 250,
-          unit: 'g',
-          expirationDate: dayOffset(3),
-        ),
-        FridgeItem(
-          id: 'fi_chicken',
-          ingredient: MockData.ingChicken,
-          quantity: 350,
-          unit: 'g',
-          expirationDate: dayOffset(4),
-        ),
-        FridgeItem(
-          id: 'fi_berries',
-          ingredient: MockData.ingBerries,
-          quantity: 150,
-          unit: 'g',
-          expirationDate: dayOffset(4),
-        ),
-        FridgeItem(
-          id: 'fi_cucumber',
-          ingredient: MockData.ingCucumber,
-          quantity: 1,
-          unit: 'pièce',
-          expirationDate: dayOffset(5),
-        ),
-        FridgeItem(
-          id: 'fi_greek_yogurt',
-          ingredient: MockData.ingGreekYogurt,
-          quantity: 400,
-          unit: 'g',
-          expirationDate: dayOffset(7),
-        ),
-        FridgeItem(
-          id: 'fi_lemons',
-          ingredient: _ingLemons,
-          quantity: 3,
-          unit: 'pièce',
-          expirationDate: dayOffset(9),
-        ),
-        FridgeItem(
-          id: 'fi_carrots',
-          ingredient: _ingCarrots,
-          quantity: 6,
-          unit: 'pièce',
-          expirationDate: dayOffset(12),
-        ),
-        FridgeItem(
-          id: 'fi_eggs',
-          ingredient: MockData.ingEggs,
-          quantity: 6,
-          unit: 'pièce',
-          expirationDate: dayOffset(14),
-        ),
-        FridgeItem(
-          id: 'fi_olive_oil',
-          ingredient: MockData.ingOliveOil,
-          quantity: 750,
-          unit: 'ml',
-          expirationDate: noDateFallback,
-          hasExpirationDate: false,
-        ),
-        FridgeItem(
-          id: 'fi_chickpeas',
-          ingredient: MockData.ingChickpeas,
-          quantity: 1,
-          unit: 'boîte',
-          expirationDate: noDateFallback,
-          hasExpirationDate: false,
-        ),
-      ],
+      items: _seedDemoItems(),
+      selectedCategory: _selectedCategory,
     );
   }
 
@@ -454,15 +449,17 @@ class FridgeNotifier extends Notifier<FridgeState> {
     if (state.selectedCategory == category) {
       return;
     }
+    _selectedCategory = category;
     state = state.copyWith(selectedCategory: category);
   }
 
-  /// Adds [item] to the fridge inventory.
+  /// Adds [item] to the fridge inventory and syncs to Firestore when signed in.
   void addItem(FridgeItem item) {
     state = state.copyWith(items: [item, ...state.items]);
+    unawaited(ref.read(pantryControllerProvider.notifier).upsertItem(item));
   }
 
-  /// Replaces an existing item matching `updated.id`.
+  /// Replaces an existing item matching `updated.id` and syncs to Firestore.
   void updateItem(FridgeItem updated) {
     state = state.copyWith(
       items: [
@@ -470,13 +467,15 @@ class FridgeNotifier extends Notifier<FridgeState> {
           if (item.id == updated.id) updated else item,
       ],
     );
+    unawaited(ref.read(pantryControllerProvider.notifier).upsertItem(updated));
   }
 
-  /// Removes the item with matching [id].
+  /// Removes the item with matching [id] and syncs to Firestore.
   void removeItem(String id) {
     state = state.copyWith(
       items: state.items.where((item) => item.id != id).toList(),
     );
+    unawaited(ref.read(pantryControllerProvider.notifier).deleteItem(id));
   }
 
   /// Restores a previously removed [item] (used for snackbar undo).
@@ -485,6 +484,7 @@ class FridgeNotifier extends Notifier<FridgeState> {
       return;
     }
     state = state.copyWith(items: [item, ...state.items]);
+    unawaited(ref.read(pantryControllerProvider.notifier).restoreItem(item));
   }
 }
 

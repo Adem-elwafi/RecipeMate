@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:recipemate/core/models/difficulty.dart';
 import 'package:recipemate/core/models/recipe.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/core/theme/app_text_styles.dart';
 import 'package:recipemate/features/explore/controllers/explore_controller.dart';
+import 'package:recipemate/shared/widgets/recipemate_app_bar.dart';
 
 const dietFilters = <String>[
   'Végétarien',
@@ -20,7 +24,7 @@ const popularSearches = <String>[
   'Petit-déjeuner protéiné',
   'Recettes 15 min',
   'Couscous léger',
-  'Batch cooking',
+  'Cuisine de la semaine',
 ];
 
 const sortLabels = <RecipeSortOption, String>{
@@ -63,84 +67,107 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final filters = ref.watch(exploreControllerProvider);
     final results = ref.watch(searchRecipesProvider);
     final suggestions = ref.watch(searchSuggestionsProvider);
     final controller = ref.read(exploreControllerProvider.notifier);
     final hasQuery = filters.query.trim().isNotEmpty;
     final recipes = ref.watch(filteredRecipesProvider);
+    final favoriteIds = ref.watch(favoriteIdsSetProvider);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Explorer', style: AppTextStyles.titleLarge),
-            const SizedBox(height: 16),
-            _searchField(context, controller),
-            if (hasQuery && suggestions.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              _suggestions(context, suggestions, controller),
-            ],
-            if (!hasQuery) ...[
-              const SizedBox(height: 24),
-              _recentSearches(filters.recentSearches, controller),
-              const SizedBox(height: 20),
-              _popularSearches(controller),
-            ],
-            if (filters.category != null) ...[
-              const SizedBox(height: 20),
-              _activeCategory(filters.category!, controller),
-            ],
-            const SizedBox(height: 22),
-            _dietFilters(filters.selectedDiets, controller),
-            const SizedBox(height: 18),
-            _advancedFilters(context, filters, controller),
-            const SizedBox(height: 20),
-            if (hasQuery) ...[
-              if (results.isLoading) ...[
-                const SizedBox(height: 32),
-                const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: const RecipeMateAppBar(),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Explorer',
+                style: AppTextStyles.titleLarge.copyWith(
+                  color: colors.onSurface,
                 ),
-              ] else if (results.hasError) ...[
-                const SizedBox(height: 20),
-                Text(
-                  'Erreur de connexion à TheMealDB API.',
-                  style: AppTextStyles.bodySecondary,
-                ),
-              ] else ...[
-                _resultsHeader(context, recipes.length, filters.sort, controller),
-                const SizedBox(height: 14),
-                if (recipes.isEmpty)
-                  _emptyState(context, filters.query, controller)
-                else
-                  _resultsGrid(context, recipes),
+              ),
+              const SizedBox(height: 16),
+              _searchField(context, controller),
+              if (hasQuery && suggestions.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _suggestions(context, suggestions, controller),
               ],
-            ] else
-              _searchPrompt(),
-          ],
+              if (!hasQuery) ...[
+                const SizedBox(height: 24),
+                _recentSearches(context, filters.recentSearches, controller),
+                const SizedBox(height: 20),
+                _popularSearches(context, controller),
+              ],
+              if (filters.category != null) ...[
+                const SizedBox(height: 20),
+                _activeCategory(context, filters.category!, controller),
+              ],
+              const SizedBox(height: 22),
+              _dietFilters(context, filters.selectedDiets, controller),
+              const SizedBox(height: 18),
+              _advancedFilters(context, filters, controller),
+              const SizedBox(height: 20),
+              if (hasQuery) ...[
+                if (results.isLoading && recipes.isEmpty) ...[
+                  const SizedBox(height: 32),
+                  const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                ] else if (results.hasError && recipes.isEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    'Erreur de connexion à TheMealDB API.',
+                    style: AppTextStyles.bodySecondary.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ] else ...[
+                  _resultsHeader(
+                    context,
+                    recipes.length,
+                    filters.sort,
+                    controller,
+                  ),
+                  const SizedBox(height: 14),
+                  if (recipes.isEmpty)
+                    _emptyState(context, filters.query, controller)
+                  else
+                    _resultsGrid(context, recipes, favoriteIds),
+                ],
+              ] else
+                _searchPrompt(context),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _searchPrompt() {
+  Widget _searchPrompt(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
         'Recherchez une recette par son nom ou par un ingrédient pour afficher les résultats.',
-        style: AppTextStyles.bodySecondary,
+        style: AppTextStyles.bodySecondary.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
       ),
     );
   }
 
   Widget _searchField(BuildContext context, ExploreController controller) {
+    final colors = Theme.of(context).colorScheme;
     return TextField(
       controller: _searchController,
       textInputAction: TextInputAction.search,
-      style: AppTextStyles.body,
+      style: AppTextStyles.body.copyWith(color: colors.onSurface),
       onSubmitted: (value) {
         controller.rememberSearch(value);
         FocusScope.of(context).unfocus();
@@ -170,11 +197,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     List<SearchSuggestion> suggestions,
     ExploreController controller,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: colors.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -203,16 +231,23 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           ? Icons.restaurant_menu_rounded
                           : Icons.grass_rounded,
                       size: 18,
-                      color: AppColors.primary,
+                      color: colors.primary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         suggestion.label,
-                        style: AppTextStyles.bodyMedium,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: colors.onSurface,
+                        ),
                       ),
                     ),
-                    Text(suggestion.type, style: AppTextStyles.caption),
+                    Text(
+                      suggestion.type,
+                      style: AppTextStyles.caption.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -222,20 +257,30 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _recentSearches(List<String> searches, ExploreController controller) {
+  Widget _recentSearches(
+    BuildContext context,
+    List<String> searches,
+    ExploreController controller,
+  ) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('Recherches récentes', style: AppTextStyles.sectionHeader),
+            Text(
+              'Recherches récentes',
+              style: AppTextStyles.sectionHeader.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
             const Spacer(),
             TextButton(
               onPressed: controller.clearRecentSearches,
               child: Text(
                 'Effacer',
                 style: AppTextStyles.captionMedium.copyWith(
-                  color: AppColors.primary,
+                  color: colors.primary,
                 ),
               ),
             ),
@@ -248,11 +293,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           children: [
             for (final term in searches)
               Chip(
-                label: Text(term, style: AppTextStyles.captionMedium),
+                label: Text(
+                  term,
+                  style: AppTextStyles.captionMedium.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
                 onDeleted: () => controller.removeRecentSearch(term),
                 deleteIcon: const Icon(Icons.close_rounded, size: 16),
-                backgroundColor: AppColors.card,
-                side: const BorderSide(color: AppColors.borderSubtle),
+                backgroundColor: colors.surface,
+                side: BorderSide(color: colors.outlineVariant),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -264,11 +314,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _popularSearches(ExploreController controller) {
+  Widget _popularSearches(BuildContext context, ExploreController controller) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Recherches populaires', style: AppTextStyles.sectionHeader),
+        Text(
+          'Recherches populaires',
+          style: AppTextStyles.sectionHeader.copyWith(color: colors.onSurface),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -276,20 +330,25 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           children: [
             for (final term in popularSearches)
               ActionChip(
-                avatar: const Icon(
+                avatar: Icon(
                   Icons.trending_up_rounded,
                   size: 14,
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                 ),
-                label: Text(term, style: AppTextStyles.caption),
+                label: Text(
+                  term,
+                  style: AppTextStyles.caption.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
                 onPressed: () {
                   _searchController.text = term;
                   controller
                     ..setQuery(term)
                     ..rememberSearch(term);
                 },
-                backgroundColor: AppColors.card,
-                side: const BorderSide(color: AppColors.borderSubtle),
+                backgroundColor: colors.surface,
+                side: BorderSide(color: colors.outlineVariant),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -301,12 +360,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _activeCategory(String category, ExploreController controller) {
+  Widget _activeCategory(
+    BuildContext context,
+    String category,
+    ExploreController controller,
+  ) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Chip(
         avatar: const Icon(Icons.label_outline_rounded, size: 16),
-        label: Text(category, style: AppTextStyles.captionMedium),
+        label: Text(
+          category,
+          style: AppTextStyles.captionMedium.copyWith(
+            color: AppColors.tonalGreenText,
+          ),
+        ),
         onDeleted: () => controller.setCategory(null),
         backgroundColor: AppColors.softGreen,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -315,11 +383,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _dietFilters(Set<String> selected, ExploreController controller) {
+  Widget _dietFilters(
+    BuildContext context,
+    Set<String> selected,
+    ExploreController controller,
+  ) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Régimes', style: AppTextStyles.sectionHeader),
+        Text(
+          'Régimes',
+          style: AppTextStyles.sectionHeader.copyWith(color: colors.onSurface),
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -333,17 +409,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     fontSize: 12,
                     color: selected.contains(diet)
                         ? AppColors.tonalGreenText
-                        : AppColors.textSecondary,
+                        : colors.onSurfaceVariant,
                   ),
                 ),
                 selected: selected.contains(diet),
                 showCheckmark: false,
-                backgroundColor: AppColors.card,
+                backgroundColor: colors.surface,
                 selectedColor: AppColors.softGreen,
                 side: BorderSide(
                   color: selected.contains(diet)
                       ? AppColors.sage
-                      : AppColors.borderSubtle,
+                      : colors.outlineVariant,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -362,11 +438,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ExploreState filters,
     ExploreController controller,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,13 +455,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  Text('Filtres avancés', style: AppTextStyles.sectionHeader),
+                  Text(
+                    'Filtres avancés',
+                    style: AppTextStyles.sectionHeader.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
                   const Spacer(),
                   Icon(
                     _advancedOpen
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.textSecondary,
+                    color: colors.onSurfaceVariant,
                   ),
                 ],
               ),
@@ -399,7 +481,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 children: [
                   Text(
                     'Temps de préparation',
-                    style: AppTextStyles.captionMedium,
+                    style: AppTextStyles.captionMedium.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -414,13 +498,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ChoiceChip(
                           label: Text(
                             entry.value,
-                            style: AppTextStyles.caption,
+                            style: AppTextStyles.caption.copyWith(
+                              color: filters.maxPrepMinutes == entry.key
+                                  ? AppColors.tonalGreenText
+                                  : colors.onSurface,
+                            ),
                           ),
                           selected: filters.maxPrepMinutes == entry.key,
                           showCheckmark: false,
-                          backgroundColor: AppColors.cream,
+                          backgroundColor: colors.surfaceContainerHighest,
                           selectedColor: AppColors.softGreen,
-                          side: const BorderSide(color: AppColors.borderSubtle),
+                          side: BorderSide(color: colors.outlineVariant),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -431,7 +519,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Text('Difficulté', style: AppTextStyles.captionMedium),
+                  Text(
+                    'Difficulté',
+                    style: AppTextStyles.captionMedium.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -454,11 +547,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      Text('Calories max', style: AppTextStyles.captionMedium),
+                      Text(
+                        'Calories max',
+                        style: AppTextStyles.captionMedium.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
                       const Spacer(),
                       Text(
                         '${filters.maxCalories} kcal',
-                        style: AppTextStyles.caption,
+                        style: AppTextStyles.caption.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -473,22 +573,32 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Text('Portions', style: AppTextStyles.captionMedium),
+                      Text(
+                        'Portions',
+                        style: AppTextStyles.captionMedium.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
                       const Spacer(),
                       IconButton(
                         onPressed: () => setState(
                           () => _servings = (_servings - 1).clamp(1, 12),
                         ),
                         icon: const Icon(Icons.remove_circle_outline_rounded),
-                        color: AppColors.primary,
+                        color: colors.primary,
                       ),
-                      Text('$_servings', style: AppTextStyles.bodyMedium),
+                      Text(
+                        '$_servings',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
                       IconButton(
                         onPressed: () => setState(
                           () => _servings = (_servings + 1).clamp(1, 12),
                         ),
                         icon: const Icon(Icons.add_circle_outline_rounded),
-                        color: AppColors.primary,
+                        color: colors.primary,
                       ),
                     ],
                   ),
@@ -499,7 +609,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       child: Text(
                         'Réinitialiser les filtres',
                         style: AppTextStyles.captionMedium.copyWith(
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                       ),
                     ),
@@ -519,6 +629,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     RecipeSortOption sort,
     ExploreController controller,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
         Text.rich(
@@ -526,9 +637,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             children: [
               TextSpan(
                 text: '$count recettes',
-                style: AppTextStyles.captionMedium.copyWith(fontSize: 14),
+                style: AppTextStyles.captionMedium.copyWith(
+                  fontSize: 14,
+                  color: colors.onSurface,
+                ),
               ),
-              TextSpan(text: ' trouvées', style: AppTextStyles.caption),
+              TextSpan(
+                text: ' trouvées',
+                style: AppTextStyles.caption.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ),
@@ -536,8 +655,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         DropdownButton<RecipeSortOption>(
           value: sort,
           underline: const SizedBox.shrink(),
-          icon: const Icon(Icons.sort_rounded, size: 18),
-          style: AppTextStyles.captionMedium,
+          icon: Icon(Icons.sort_rounded, size: 18, color: colors.onSurface),
+          style: AppTextStyles.captionMedium.copyWith(color: colors.onSurface),
           onChanged: (value) {
             if (value != null) controller.setSort(value);
           },
@@ -545,7 +664,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             for (final entry in sortLabels.entries)
               DropdownMenuItem<RecipeSortOption>(
                 value: entry.key,
-                child: Text(entry.value, style: AppTextStyles.caption),
+                child: Text(
+                  entry.value,
+                  style: AppTextStyles.caption.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
               ),
           ],
         ),
@@ -553,7 +677,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _resultsGrid(BuildContext context, List<Recipe> results) {
+  Widget _resultsGrid(
+    BuildContext context,
+    List<Recipe> results,
+    Set<String> favoriteIds,
+  ) {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -568,6 +696,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         final recipe = results[index];
         return _GridCard(
           recipe: recipe,
+          isFavorite: favoriteIds.contains(recipe.id),
+          onFavoriteToggle: () => unawaited(
+            ref.read(favoriteActionsProvider).toggleFavorite(recipe.id),
+          ),
           onTap: () => context.push('/recipe/${recipe.id}'),
         );
       },
@@ -579,13 +711,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     String query,
     ExploreController controller,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         children: [
@@ -603,13 +736,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Aucune recette trouvée', style: AppTextStyles.subtitle),
+          Text(
+            'Aucune recette trouvée',
+            style: AppTextStyles.subtitle.copyWith(color: colors.onSurface),
+          ),
           const SizedBox(height: 8),
           Text(
             'Aucune recette ne correspond à « $query » avec ces filtres. '
             'Essayez d’en retirer un.',
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySecondary,
+            style: AppTextStyles.bodySecondary.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 18),
           OutlinedButton(
@@ -622,7 +760,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ),
           const SizedBox(height: 8),
           TextButton.icon(
-            onPressed: () => context.push('/recommendations'),
+            onPressed: () => context.go('/recommendations'),
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
             label: const Text('Générer une recette avec l’IA'),
           ),
@@ -645,14 +783,20 @@ class _DifficultyFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ChoiceChip(
-      label: Text(label, style: AppTextStyles.caption),
+      label: Text(
+        label,
+        style: AppTextStyles.caption.copyWith(
+          color: isSelected ? AppColors.tonalGreenText : colors.onSurface,
+        ),
+      ),
       selected: isSelected,
       showCheckmark: false,
-      backgroundColor: AppColors.card,
+      backgroundColor: colors.surface,
       selectedColor: AppColors.softGreen,
       side: BorderSide(
-        color: isSelected ? AppColors.sage : AppColors.borderSubtle,
+        color: isSelected ? AppColors.sage : colors.outlineVariant,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       visualDensity: VisualDensity.compact,
@@ -662,21 +806,29 @@ class _DifficultyFilterChip extends StatelessWidget {
 }
 
 class _GridCard extends StatelessWidget {
-  const _GridCard({required this.recipe, required this.onTap});
+  const _GridCard({
+    required this.recipe,
+    required this.isFavorite,
+    required this.onFavoriteToggle,
+    required this.onTap,
+  });
 
   final Recipe recipe;
+  final bool isFavorite;
+  final VoidCallback onFavoriteToggle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: colors.outlineVariant),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14292D27),
+            color: AppColors.cardShadow,
             blurRadius: 16,
             offset: Offset(0, 6),
           ),
@@ -719,10 +871,37 @@ class _GridCard extends StatelessWidget {
                           recipe.dietBadges.first,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.badge.copyWith(fontSize: 10),
+                          style: AppTextStyles.badge.copyWith(
+                            fontSize: 10,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Material(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onFavoriteToggle,
+                        child: Padding(
+                          padding: const EdgeInsets.all(5),
+                          child: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 16,
+                            color: isFavorite
+                                ? AppColors.error
+                                : AppColors.greyIcon,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               Padding(
@@ -734,15 +913,18 @@ class _GridCard extends StatelessWidget {
                       recipe.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.captionMedium.copyWith(fontSize: 13),
+                      style: AppTextStyles.captionMedium.copyWith(
+                        fontSize: 13,
+                        color: colors.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.schedule_rounded,
                           size: 13,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
@@ -750,7 +932,10 @@ class _GridCard extends StatelessWidget {
                             '${recipe.formattedTotalTime} · ${recipe.calories} kcal',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption.copyWith(fontSize: 11),
+                            style: AppTextStyles.caption.copyWith(
+                              fontSize: 11,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],

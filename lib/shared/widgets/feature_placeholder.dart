@@ -106,7 +106,9 @@ class FeaturePlaceholder extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.title,
+                    style: AppTextStyles.title.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 10),
 

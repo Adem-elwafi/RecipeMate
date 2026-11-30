@@ -1,8 +1,7 @@
 import 'package:recipemate/core/models/fridge_item.dart';
-import 'package:recipemate/core/models/ingredient.dart';
 import 'package:recipemate/core/models/recipe.dart';
 import 'package:recipemate/core/models/user_profile.dart';
-import 'package:recipemate/features/fridge/providers/fridge_provider.dart';
+import 'package:recipemate/core/utils/ingredient_matcher.dart';
 import 'package:recipemate/features/recommendations/models/recipe_match_result.dart';
 
 /// Available sorting criteria for AI recipe recommendations.
@@ -44,7 +43,8 @@ class MatchingService {
 
     for (final recipe in recipes) {
       final hasAllergyConflict = _hasAllergyConflict(recipe, userProfile);
-      if (excludeAllergens && hasAllergyConflict) {
+      final hasExcluded = _hasExcludedIngredient(recipe, userProfile);
+      if (excludeAllergens && (hasAllergyConflict || hasExcluded)) {
         continue;
       }
 
@@ -54,7 +54,12 @@ class MatchingService {
 
       for (final recipeIng in recipe.ingredients) {
         final matchingFridgeItems = fridgeItems
-            .where((item) => _ingredientsMatch(item, recipeIng))
+            .where(
+              (item) => IngredientMatcher.matches(
+                item.ingredient,
+                recipeIng.ingredient,
+              ),
+            )
             .toList();
 
         final displayName = _shortDisplayName(recipeIng.ingredient.name);
@@ -89,7 +94,7 @@ class MatchingService {
       );
     }
 
-    results.sort((a, b) => _compareResults(a, b, sort));
+    results.sort((a, b) => _compareResults(a, b, sort, userProfile));
     return List<RecipeMatchResult>.unmodifiable(results);
   }
 
@@ -104,12 +109,12 @@ class MatchingService {
     }
 
     for (final recipeAllergen in recipe.allergens) {
-      final normRecipe = normalizeIngredientName(recipeAllergen);
+      final normRecipe = IngredientMatcher.normalizeName(recipeAllergen);
       if (normRecipe.isEmpty) {
         continue;
       }
       for (final userAllergy in userProfile.allergies) {
-        final normUser = normalizeIngredientName(userAllergy);
+        final normUser = IngredientMatcher.normalizeName(userAllergy);
         if (normUser.isEmpty) {
           continue;
         }
@@ -121,41 +126,57 @@ class MatchingService {
     return false;
   }
 
-  bool _ingredientsMatch(FridgeItem fridgeItem, RecipeIngredient recipeIng) {
-    if (fridgeItem.ingredient.id == recipeIng.ingredient.id) {
-      return true;
-    }
-
-    final fridgeName = normalizeIngredientName(fridgeItem.ingredient.name);
-    final targetName = normalizeIngredientName(recipeIng.ingredient.name);
-    if (fridgeName.isEmpty || targetName.isEmpty) {
+  bool _hasExcludedIngredient(Recipe recipe, UserProfile userProfile) {
+    if (recipe.ingredients.isEmpty || userProfile.excludedIngredients.isEmpty) {
       return false;
     }
 
-    if (fridgeName.contains(targetName) || targetName.contains(fridgeName)) {
-      return true;
+    for (final excluded in userProfile.excludedIngredients) {
+      final normExcluded = IngredientMatcher.normalizeName(excluded);
+      if (normExcluded.isEmpty) {
+        continue;
+      }
+      final excludedRoot = IngredientMatcher.singularize(normExcluded);
+      for (final recipeIng in recipe.ingredients) {
+        final normIng = IngredientMatcher.normalizeName(
+          recipeIng.ingredient.name,
+        );
+        if (normIng.isEmpty) {
+          continue;
+        }
+        if (normIng.contains(normExcluded) || normExcluded.contains(normIng)) {
+          return true;
+        }
+        final ingRoot = IngredientMatcher.singularize(normIng);
+        if (excludedRoot.length >= 3 &&
+            ingRoot.length >= 3 &&
+            (ingRoot.contains(excludedRoot) ||
+                excludedRoot.contains(ingRoot))) {
+          return true;
+        }
+      }
     }
-
-    final fridgeRoot = _singularPluralRoot(fridgeName);
-    final targetRoot = _singularPluralRoot(targetName);
-    if (fridgeRoot.length >= 3 && targetRoot.length >= 3) {
-      return fridgeRoot.contains(targetRoot) || targetRoot.contains(fridgeRoot);
-    }
-
     return false;
   }
 
-  String _singularPluralRoot(String normalized) {
-    final words = normalized
-        .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
-        .map((word) {
-          if (word.length > 3 && (word.endsWith('s') || word.endsWith('x'))) {
-            return word.substring(0, word.length - 1);
-          }
-          return word;
-        });
-    return words.join(' ');
+  int _dietMatchScore(Recipe recipe, UserProfile userProfile) {
+    if (userProfile.diets.isEmpty || recipe.dietBadges.isEmpty) {
+      return 0;
+    }
+    var score = 0;
+    final recipeBadges = recipe.dietBadges
+        .map(IngredientMatcher.normalizeName)
+        .toSet();
+    for (final diet in userProfile.diets) {
+      final normDiet = IngredientMatcher.normalizeName(diet);
+      if (normDiet.isNotEmpty &&
+          recipeBadges.any(
+            (badge) => badge.contains(normDiet) || normDiet.contains(badge),
+          )) {
+        score++;
+      }
+    }
+    return score;
   }
 
   String _shortDisplayName(String rawName) {
@@ -198,6 +219,7 @@ class MatchingService {
     RecipeMatchResult a,
     RecipeMatchResult b,
     RecommendationSort sort,
+    UserProfile userProfile,
   ) {
     switch (sort) {
       case RecommendationSort.match:
@@ -207,6 +229,13 @@ class MatchingService {
         }
         if (a.usesExpiringSoonIngredient != b.usesExpiringSoonIngredient) {
           return a.usesExpiringSoonIngredient ? -1 : 1;
+        }
+        final dietDiff = _dietMatchScore(
+          b.recipe,
+          userProfile,
+        ).compareTo(_dietMatchScore(a.recipe, userProfile));
+        if (dietDiff != 0) {
+          return dietDiff;
         }
         return a.recipe.totalTimeMinutes.compareTo(b.recipe.totalTimeMinutes);
 

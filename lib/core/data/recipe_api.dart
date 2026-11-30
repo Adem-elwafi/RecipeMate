@@ -37,50 +37,58 @@ class RecipeApi {
     final searchTerm = _translateQueryToEnglish(cleanQuery);
     final uri = baseUrl.contains('themealdb.com')
         ? Uri.parse('$baseUrl/search.php')
-            .replace(queryParameters: <String, String>{'s': searchTerm})
+              .replace(queryParameters: <String, String>{'s': searchTerm})
         : Uri.parse('$baseUrl/recipes')
-            .replace(queryParameters: <String, String>{'q': cleanQuery});
+              .replace(queryParameters: <String, String>{'q': cleanQuery});
 
+    final ownsClient = client == null;
     final httpClient = client ?? http.Client();
-    final response = await httpClient.get(uri);
+    try {
+      final response = await httpClient.get(uri);
 
-    if (response.statusCode != 200) {
-      throw RecipeApiException('Erreur de recherche.', response.statusCode);
-    }
-
-    final body = jsonDecode(response.body) as Map<String, dynamic>? ?? const {};
-
-    // 1. Check TheMealDB format ('meals')
-    final meals = body['meals'] as List<dynamic>?;
-    if (meals != null) {
-      final recipes = <Recipe>[];
-      for (final raw in meals) {
-        if (raw is Map<String, dynamic>) {
-          final recipe = _mapMeal(raw);
-          apiRecipeCache[recipe.id] = recipe;
-          recipes.add(recipe);
-        }
+      if (response.statusCode != 200) {
+        throw RecipeApiException('Erreur de recherche.', response.statusCode);
       }
-      return recipes;
-    }
 
-    // 2. Fallback to custom/test format ('recipes')
-    final rawRecipes = body['recipes'] as List<dynamic>?;
-    if (rawRecipes != null) {
-      final recipes = <Recipe>[];
-      for (final raw in rawRecipes) {
-        if (raw is Map<String, dynamic>) {
-          final recipe = raw.containsKey('idMeal')
-              ? _mapMeal(raw)
-              : _mapRecipe(raw);
-          apiRecipeCache[recipe.id] = recipe;
-          recipes.add(recipe);
+      final body =
+          jsonDecode(response.body) as Map<String, dynamic>? ?? const {};
+
+      // 1. Check TheMealDB format ('meals')
+      final meals = body['meals'] as List<dynamic>?;
+      if (meals != null) {
+        final recipes = <Recipe>[];
+        for (final raw in meals) {
+          if (raw is Map<String, dynamic>) {
+            final recipe = _mapMeal(raw);
+            apiRecipeCache[recipe.id] = recipe;
+            recipes.add(recipe);
+          }
         }
+        return recipes;
       }
-      return recipes;
-    }
 
-    return const <Recipe>[];
+      // 2. Fallback to custom/test format ('recipes')
+      final rawRecipes = body['recipes'] as List<dynamic>?;
+      if (rawRecipes != null) {
+        final recipes = <Recipe>[];
+        for (final raw in rawRecipes) {
+          if (raw is Map<String, dynamic>) {
+            final recipe = raw.containsKey('idMeal')
+                ? _mapMeal(raw)
+                : _mapRecipe(raw);
+            apiRecipeCache[recipe.id] = recipe;
+            recipes.add(recipe);
+          }
+        }
+        return recipes;
+      }
+
+      return const <Recipe>[];
+    } finally {
+      if (ownsClient) {
+        httpClient.close();
+      }
+    }
   }
 
   /// Looks up full meal details by ID from TheMealDB API.
@@ -91,19 +99,27 @@ class RecipeApi {
 
     final uri = Uri.parse('$baseUrl/lookup.php')
         .replace(queryParameters: <String, String>{'i': id});
+    final ownsClient = client == null;
     final httpClient = client ?? http.Client();
-    final response = await httpClient.get(uri);
+    try {
+      final response = await httpClient.get(uri);
 
-    if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) return null;
 
-    final body = jsonDecode(response.body) as Map<String, dynamic>? ?? const {};
-    final meals = body['meals'] as List<dynamic>?;
-    if (meals == null || meals.isEmpty) return null;
+      final body =
+          jsonDecode(response.body) as Map<String, dynamic>? ?? const {};
+      final meals = body['meals'] as List<dynamic>?;
+      if (meals == null || meals.isEmpty) return null;
 
-    final raw = meals.first as Map<String, dynamic>;
-    final recipe = _mapMeal(raw);
-    apiRecipeCache[recipe.id] = recipe;
-    return recipe;
+      final raw = meals.first as Map<String, dynamic>;
+      final recipe = _mapMeal(raw);
+      apiRecipeCache[recipe.id] = recipe;
+      return recipe;
+    } finally {
+      if (ownsClient) {
+        httpClient.close();
+      }
+    }
   }
 
   /// Maps a TheMealDB JSON object to a [Recipe] model.
@@ -338,7 +354,10 @@ class RecipeApi {
 
   static List<String> _parseInstructions(String? text) {
     if (text == null || text.trim().isEmpty) {
-      return const ['Préparer les ingrédients.', 'Suivre les étapes de cuisson.'];
+      return const [
+        'Préparer les ingrédients.',
+        'Suivre les étapes de cuisson.',
+      ];
     }
     final rawLines = text.split(RegExp(r'\r?\n+'));
     final steps = <String>[];

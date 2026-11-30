@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:recipemate/core/models/recipe.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/core/theme/app_text_styles.dart';
+import 'package:recipemate/features/collections/add_to_collections_dialog.dart';
 import 'package:recipemate/features/cooking_mode/step_durations.dart';
 import 'package:recipemate/features/recipe_details/controllers/recipe_details_controller.dart';
 import 'package:recipemate/features/recipe_details/recipe_lookup.dart';
 import 'package:recipemate/shared/widgets/app_buttons.dart';
+import 'package:recipemate/shared/widgets/app_snack_bar.dart';
 import 'package:recipemate/shared/widgets/diet_badge.dart';
 import 'package:recipemate/shared/widgets/match_bar.dart';
+import 'package:recipemate/shared/widgets/secondary_app_bar.dart';
 
 /// Full recipe sheet with scalable ingredients, checklist and steps.
 /// Owned by Molka.
@@ -22,11 +28,65 @@ class RecipeDetailsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recipe = findRecipeById(recipeId ?? 'rec_1');
+    final colors = Theme.of(context).colorScheme;
+    final resolvedId = recipeId ?? 'rec_1';
+    final recipe = ref.watch(recipeByIdProvider(resolvedId));
+
+    if (recipe == null) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: const SecondaryAppBar(title: 'Recette'),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.restaurant_menu_rounded,
+                  size: 56,
+                  color: colors.primary,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Recette introuvable',
+                  style: AppTextStyles.title.copyWith(color: colors.onSurface),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Cette recette n’est plus disponible ou son lien est invalide.',
+                  style: AppTextStyles.bodySecondary.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                PrimaryButton(
+                  label: 'Retour',
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/');
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final state = ref.watch(recipeDetailsControllerProvider(recipe.id));
     final controller = ref.read(
       recipeDetailsControllerProvider(recipe.id).notifier,
     );
+    final isFavorite = ref.watch(favoriteIdsSetProvider).contains(recipe.id);
+    final uid = ref.watch(currentUidProvider);
+
     final missing = recipe.ingredients
         .where(
           (item) => !state.checkedIngredientIds.contains(item.ingredient.id),
@@ -39,14 +99,18 @@ class RecipeDetailsScreen extends ConsumerWidget {
       state.checkedIngredientIds,
     );
 
+    void toggleFavorite() {
+      unawaited(ref.read(favoriteActionsProvider).toggleFavorite(recipe.id));
+    }
+
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 220,
             pinned: true,
-            backgroundColor: AppColors.cream,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
                 fit: StackFit.expand,
@@ -63,15 +127,15 @@ class RecipeDetailsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Color(0x33000000),
+                          Colors.black.withValues(alpha: 0.2),
                           Colors.transparent,
-                          Color(0x33000000),
+                          Colors.black.withValues(alpha: 0.2),
                         ],
                       ),
                     ),
@@ -79,21 +143,24 @@ class RecipeDetailsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            leading: _circleButton(
-              Icons.arrow_back_rounded,
-              () => context.pop(),
-            ),
+            leading: _circleButton(Icons.arrow_back_rounded, () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/');
+              }
+            }),
             actions: [
               _circleButton(
                 Icons.share_outlined,
                 () => _share(context, recipe),
               ),
               _circleButton(
-                state.isFavorite
+                isFavorite
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
-                controller.toggleFavorite,
-                color: AppColors.error,
+                toggleFavorite,
+                color: isFavorite ? AppColors.error : AppColors.textPrimary,
               ),
             ],
           ),
@@ -108,7 +175,7 @@ class RecipeDetailsScreen extends ConsumerWidget {
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.borderSubtle,
+                        color: colors.outlineVariant,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -123,7 +190,12 @@ class RecipeDetailsScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(recipe.title, style: AppTextStyles.titleLarge),
+                  Text(
+                    recipe.title,
+                    style: AppTextStyles.titleLarge.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -136,22 +208,29 @@ class RecipeDetailsScreen extends ConsumerWidget {
                       const SizedBox(width: 6),
                       Text(
                         '${_rating(recipe.rating)} (1 248 avis)',
-                        style: AppTextStyles.caption,
+                        style: AppTextStyles.caption.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(recipe.description, style: AppTextStyles.bodySecondary),
+                  Text(
+                    recipe.description,
+                    style: AppTextStyles.bodySecondary.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                   const SizedBox(height: 14),
-                  _infoRow(recipe, state.servings),
+                  _infoRow(context, recipe, state.servings),
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: _cardDecoration(),
+                    decoration: _cardDecoration(context),
                     child: MatchBar(percentage: matchPercentage),
                   ),
                   const SizedBox(height: 16),
-                  _nutritionSection(recipe),
+                  _nutritionSection(context, recipe),
                   const SizedBox(height: 16),
                   _ingredientsSection(
                     context,
@@ -161,18 +240,20 @@ class RecipeDetailsScreen extends ConsumerWidget {
                     missing,
                   ),
                   const SizedBox(height: 16),
-                  _stepsSection(recipe, durations),
+                  _stepsSection(context, recipe, durations),
                   const SizedBox(height: 16),
                   Row(
                     children: [
                       Expanded(
                         child: OutlineButtonWidget(
-                          label: 'Dans mes favoris',
-                          icon: state.isFavorite
+                          label: isFavorite
+                              ? 'Dans mes favoris'
+                              : 'Ajouter aux favoris',
+                          icon: isFavorite
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
                           isFullWidth: true,
-                          onPressed: controller.toggleFavorite,
+                          onPressed: toggleFavorite,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -187,6 +268,29 @@ class RecipeDetailsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  OutlineButtonWidget(
+                    label: 'Ajouter à une collection',
+                    icon: Icons.create_new_folder_outlined,
+                    isFullWidth: true,
+                    onPressed: () {
+                      if (uid == null) {
+                        AppSnackBar.show(
+                          context,
+                          'Connectez-vous pour gérer vos collections.',
+                        );
+                        return;
+                      }
+                      unawaited(
+                        showAddToCollectionsDialog(
+                          context: context,
+                          ref: ref,
+                          uid: uid,
+                          recipeId: recipe.id,
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -195,9 +299,9 @@ class RecipeDetailsScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        decoration: const BoxDecoration(
-          color: AppColors.card,
-          border: Border(top: BorderSide(color: AppColors.borderSubtle)),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.outlineVariant)),
         ),
         child: SafeArea(
           top: false,
@@ -231,7 +335,8 @@ class RecipeDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _infoRow(Recipe recipe, int servings) {
+  Widget _infoRow(BuildContext context, Recipe recipe, int servings) {
+    final colors = Theme.of(context).colorScheme;
     final items = <MapEntry<String, String>>[
       MapEntry('Préparation', '${recipe.prepTimeMinutes} min'),
       MapEntry('Cuisson', '${recipe.cookTimeMinutes} min'),
@@ -240,7 +345,7 @@ class RecipeDetailsScreen extends ConsumerWidget {
     ];
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Row(
         children: [
           for (final item in items)
@@ -249,10 +354,18 @@ class RecipeDetailsScreen extends ConsumerWidget {
                 children: [
                   Text(
                     item.value,
-                    style: AppTextStyles.subtitle.copyWith(fontSize: 16),
+                    style: AppTextStyles.subtitle.copyWith(
+                      fontSize: 16,
+                      color: colors.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Text(item.key, style: AppTextStyles.caption),
+                  Text(
+                    item.key,
+                    style: AppTextStyles.caption.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -261,7 +374,8 @@ class RecipeDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _nutritionSection(Recipe recipe) {
+  Widget _nutritionSection(BuildContext context, Recipe recipe) {
+    final colors = Theme.of(context).colorScheme;
     final tiles = <MapEntry<String, String>>[
       MapEntry(recipe.calories.toString(), 'kcal'),
       MapEntry('${recipe.proteinGrams.toInt()} g', 'Protéines'),
@@ -273,9 +387,19 @@ class RecipeDetailsScreen extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Text('Nutrition', style: AppTextStyles.sectionHeader),
+            Text(
+              'Nutrition',
+              style: AppTextStyles.sectionHeader.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
             const SizedBox(width: 8),
-            Text('par portion', style: AppTextStyles.caption),
+            Text(
+              'par portion',
+              style: AppTextStyles.caption.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -298,26 +422,34 @@ class RecipeDetailsScreen extends ConsumerWidget {
     RecipeDetailsController controller,
     List<String> missing,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('Ingrédients', style: AppTextStyles.sectionHeader),
+            Text(
+              'Ingrédients',
+              style: AppTextStyles.sectionHeader.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
             const Spacer(),
             IconButton(
               onPressed: () => controller.changeServings(-1),
               icon: const Icon(Icons.remove_circle_outline_rounded),
-              color: AppColors.primary,
+              color: colors.primary,
             ),
             Text(
               '${state.servings} portions',
-              style: AppTextStyles.captionMedium,
+              style: AppTextStyles.captionMedium.copyWith(
+                color: colors.onSurface,
+              ),
             ),
             IconButton(
               onPressed: () => controller.changeServings(1),
               icon: const Icon(Icons.add_circle_outline_rounded),
-              color: AppColors.primary,
+              color: colors.primary,
             ),
           ],
         ),
@@ -351,7 +483,7 @@ class RecipeDetailsScreen extends ConsumerWidget {
           ),
         const SizedBox(height: 8),
         Container(
-          decoration: _cardDecoration(),
+          decoration: _cardDecoration(context),
           child: Column(
             children: [
               for (final item in recipe.ingredients)
@@ -376,19 +508,35 @@ class RecipeDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _stepsSection(Recipe recipe, List<int> durations) {
+  Widget _stepsSection(
+    BuildContext context,
+    Recipe recipe,
+    List<int> durations,
+  ) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Préparation', style: AppTextStyles.sectionHeader),
+        Text(
+          'Préparation',
+          style: AppTextStyles.sectionHeader.copyWith(color: colors.onSurface),
+        ),
         const SizedBox(height: 12),
-        for (var i = 0; i < recipe.instructions.length; i++)
-          _StepTile(
-            number: i + 1,
-            title: stepTitle(recipe.instructions[i]),
-            description: recipe.instructions[i],
-            durationSeconds: durations[i],
-          ),
+        if (recipe.instructions.isEmpty)
+          Text(
+            'Aucune étape renseignée pour cette recette.',
+            style: AppTextStyles.bodySecondary.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          )
+        else
+          for (var i = 0; i < recipe.instructions.length; i++)
+            _StepTile(
+              number: i + 1,
+              title: stepTitle(recipe.instructions[i]),
+              description: recipe.instructions[i],
+              durationSeconds: durations[i],
+            ),
       ],
     );
   }
@@ -417,11 +565,14 @@ class RecipeDetailsScreen extends ConsumerWidget {
       );
   }
 
-  BoxDecoration _cardDecoration() => BoxDecoration(
-    color: AppColors.card,
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(color: AppColors.borderSubtle),
-  );
+  BoxDecoration _cardDecoration(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return BoxDecoration(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: colors.outlineVariant),
+    );
+  }
 }
 
 String _rating(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
@@ -434,6 +585,7 @@ class _NutritionCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
         Container(
@@ -454,7 +606,10 @@ class _NutritionCircle extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(label, style: AppTextStyles.caption),
+        Text(
+          label,
+          style: AppTextStyles.caption.copyWith(color: colors.onSurfaceVariant),
+        ),
       ],
     );
   }
@@ -475,6 +630,7 @@ class _IngredientRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
@@ -502,17 +658,27 @@ class _IngredientRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: AppTextStyles.bodyMedium),
+                Text(
+                  name,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
                 Text(
                   isChecked ? 'Dans votre frigo' : 'Manquant',
                   style: AppTextStyles.caption.copyWith(
-                    color: isChecked ? AppColors.primary : AppColors.orangeText,
+                    color: isChecked ? colors.primary : AppColors.orangeText,
                   ),
                 ),
               ],
             ),
           ),
-          Text(quantity, style: AppTextStyles.captionMedium),
+          Text(
+            quantity,
+            style: AppTextStyles.captionMedium.copyWith(
+              color: colors.onSurface,
+            ),
+          ),
         ],
       ),
     );
@@ -534,6 +700,7 @@ class _StepTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -562,10 +729,18 @@ class _StepTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTextStyles.subtitle.copyWith(fontSize: 15),
+                  style: AppTextStyles.subtitle.copyWith(
+                    fontSize: 15,
+                    color: colors.onSurface,
+                  ),
                 ),
                 const SizedBox(height: 6),
-                Text(description, style: AppTextStyles.bodySecondary),
+                Text(
+                  description,
+                  style: AppTextStyles.bodySecondary.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
                 if (durationSeconds > 0) ...[
                   const SizedBox(height: 8),
                   Container(

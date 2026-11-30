@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:recipemate/core/data/mock_data.dart';
 import 'package:recipemate/core/models/fridge_item.dart';
 import 'package:recipemate/core/models/ingredient.dart';
+import 'package:recipemate/core/providers/app_providers.dart';
 import 'package:recipemate/core/theme/app_colors.dart';
 import 'package:recipemate/features/fridge/providers/fridge_provider.dart';
 import 'package:recipemate/features/product/models/scanned_product.dart';
@@ -166,8 +167,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   Widget _buildLoadedContent(BuildContext context, ScannedProduct product) {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final expirationDate = _effectiveExpirationDate(product);
+    final activeProfile = ref.watch(activeUserProfileProvider);
     final userAllergies =
-        widget.userAllergies ?? MockData.defaultUser.allergies;
+        widget.userAllergies ??
+        (activeProfile ?? MockData.defaultUser).allergies;
 
     return Stack(
       children: [

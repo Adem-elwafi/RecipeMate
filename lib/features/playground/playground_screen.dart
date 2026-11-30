@@ -38,7 +38,10 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
         elevation: 0,
         title: Text(
           'Playground des Composants',
-          style: AppTextStyles.subtitle.copyWith(fontWeight: FontWeight.w700),
+          style: AppTextStyles.subtitle.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
         ),
       ),
       body: ListView(
@@ -168,6 +171,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
               style: AppTextStyles.subtitle.copyWith(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -262,23 +266,39 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Display · Poppins 32 bold', style: AppTextStyles.display),
+          Text(
+            'Display · Poppins 32 bold',
+            style: AppTextStyles.display.copyWith(color: AppColors.textPrimary),
+          ),
           const Divider(height: 24),
-          Text('Titre · Poppins 22 semibold', style: AppTextStyles.title),
+          Text(
+            'Titre · Poppins 22 semibold',
+            style: AppTextStyles.title.copyWith(color: AppColors.textPrimary),
+          ),
           const Divider(height: 24),
           Text(
             'Sous-titre · Poppins 17 semibold',
-            style: AppTextStyles.subtitle,
+            style: AppTextStyles.subtitle.copyWith(
+              color: AppColors.textPrimary,
+            ),
           ),
           const Divider(height: 24),
           Text(
             'Corps · Inter 15 — Une salade fraîche, croquante et riche en protéines.',
-            style: AppTextStyles.body,
+            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
           ),
           const Divider(height: 24),
-          Text('Légende · Inter 13 secondaire', style: AppTextStyles.caption),
+          Text(
+            'Légende · Inter 13 secondaire',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
           const Divider(height: 24),
-          Text('LABEL / TAG · INTER 12 UPPERCASE', style: AppTextStyles.label),
+          Text(
+            'LABEL / TAG · INTER 12 UPPERCASE',
+            style: AppTextStyles.label.copyWith(color: AppColors.textSecondary),
+          ),
         ],
       ),
     );
@@ -325,7 +345,12 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Text('Bouton Favori interactif :', style: AppTextStyles.body),
+              Text(
+                'Bouton Favori interactif :',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
               const Spacer(),
               FavoriteButton(
                 isFavorite: _isFavorite,

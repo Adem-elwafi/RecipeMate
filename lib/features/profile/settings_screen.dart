@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -106,7 +105,7 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: user.email!);
+      await ref.read(authServiceProvider).sendPasswordResetEmail(user.email!);
       if (context.mounted) {
         _showMessage(
           context,
