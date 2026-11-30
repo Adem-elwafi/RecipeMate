@@ -18,9 +18,38 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   tearDownAll(() => GoogleFonts.config.allowRuntimeFetching = true);
 
+  Widget wrap(Widget child) => ProviderScope(
+    overrides: <Override>[firebaseAvailableProvider.overrideWithValue(false)],
+    child: MaterialApp(home: child),
+  );
+
+  testWidgets(
+    'Accueil affiche son en-tête dédié (salutation, rappels, profil)',
+    (tester) async {
+      await tester.pumpWidget(wrap(const HomeScreen()));
+
+      expect(find.textContaining('Bonjour,'), findsOneWidget);
+      expect(
+        find.text('Que voulez-vous cuisiner aujourd’hui ?'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Rappels'), findsOneWidget);
+      expect(find.byTooltip('Profil'), findsOneWidget);
+      expect(find.text('RecipeMate'), findsNothing);
+    },
+  );
+
+  testWidgets('Explorer affiche son en-tête dédié sans barre commune', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(const ExploreScreen()));
+
+    expect(find.text('Explorer'), findsOneWidget);
+    expect(find.text('RecipeMate'), findsNothing);
+    expect(findSvgAsset(appLogoAssetPath), findsNothing);
+  });
+
   final rootScreens = <String, Widget>{
-    'Accueil': const HomeScreen(),
-    'Explorer': const ExploreScreen(),
     'Mon frigo': const FridgeScreen(),
     'Recettes IA': const RecommendationsScreen(),
   };
