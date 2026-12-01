@@ -545,22 +545,28 @@ class _ProfileHeader extends StatelessWidget {
                   Container(
                     width: 76,
                     height: 76,
-                    decoration: BoxDecoration(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.sage,
-                      border: Border.all(color: AppColors.cream, width: 3),
+                      color: AppColors.cream,
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    alignment: Alignment.center,
-                    child: imageProvider == null
-                        ? initialsText
-                        : Image(
-                            image: imageProvider!,
-                            width: 76,
-                            height: 76,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => initialsText,
-                          ),
+                    child: ClipOval(
+                      child: ColoredBox(
+                        color: AppColors.sage,
+                        child: Center(
+                          child: imageProvider == null
+                              ? initialsText
+                              : SizedBox.expand(
+                                  child: Image(
+                                    image: imageProvider!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        Center(child: initialsText),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
                   ),
                   Positioned(
                     right: -4,
