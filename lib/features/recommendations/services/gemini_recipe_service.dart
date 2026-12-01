@@ -44,7 +44,7 @@ class GeminiRecipeService {
     );
     final uri = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/'
-      'gemini-2.0-flash:generateContent?key=${_apiKey.trim()}',
+      'gemini-3.8-flash:generateContent?key=${_apiKey.trim()}',
     );
 
     try {

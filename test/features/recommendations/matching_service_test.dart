@@ -762,7 +762,7 @@ void main() {
       expect(capturedMethod, 'POST');
       expect(
         capturedUri.toString(),
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=demo_test_key',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=demo_test_key',
       );
       expect(capturedBody['contents'], isNotNull);
       expect(
