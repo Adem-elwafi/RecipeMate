@@ -15,6 +15,12 @@ class GeminiRecipeService {
   }) : _client = client ?? http.Client(),
        _apiKey = apiKey.trim();
 
+  static const List<String> _models = <String>[
+    'gemini-3-flash-preview',
+    'gemini-flash-latest',
+    'gemini-3.1-flash-lite-preview',
+  ];
+
   final http.Client _client;
   final String _apiKey;
 
@@ -42,42 +48,48 @@ class GeminiRecipeService {
       availableItems: availableItems,
       profile: profile,
     );
-    final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/'
-      'gemini-3.8-flash:generateContent?key=${_apiKey.trim()}',
-    );
+    final encodedBody = jsonEncode(<String, Object?>{
+      'contents': <Map<String, Object?>>[
+        <String, Object?>{
+          'parts': <Map<String, String>>[
+            <String, String>{'text': prompt},
+          ],
+        },
+      ],
+    });
 
-    try {
-      final response = await _client
-          .post(
-            uri,
-            headers: const <String, String>{'Content-Type': 'application/json'},
-            body: jsonEncode(<String, Object?>{
-              'contents': <Map<String, Object?>>[
-                <String, Object?>{
-                  'parts': <Map<String, String>>[
-                    <String, String>{'text': prompt},
-                  ],
-                },
-              ],
-            }),
-          )
-          .timeout(const Duration(seconds: 10));
+    for (final model in _models) {
+      final uri = Uri.parse(
+        'https://generativelanguage.googleapis.com/v1beta/models/'
+        '$model:generateContent?key=${_apiKey.trim()}',
+      );
+      try {
+        final response = await _client
+            .post(
+              uri,
+              headers: const <String, String>{
+                'Content-Type': 'application/json',
+              },
+              body: encodedBody,
+            )
+            .timeout(const Duration(seconds: 20));
 
-      if (response.statusCode == 200) {
-        final text = _extractCandidateText(_decodeResponseBody(response));
-        if (text != null) {
-          return text;
+        if (response.statusCode == 200) {
+          final text = _extractCandidateText(_decodeResponseBody(response));
+          if (text != null) {
+            return text;
+          }
         }
+      } on TimeoutException {
+        // Try next model or fall back to local chef suggestion.
+      } on SocketException {
+        // Device is offline: fall back immediately.
+        break;
+      } on http.ClientException {
+        // Try next model or fall back to local chef suggestion.
+      } on FormatException {
+        // Try next model or fall back to local chef suggestion.
       }
-    } on TimeoutException {
-      // Fall back gracefully to local chef suggestion.
-    } on SocketException {
-      // Fall back gracefully to local chef suggestion.
-    } on http.ClientException {
-      // Fall back gracefully to local chef suggestion.
-    } on FormatException {
-      // Fall back gracefully to local chef suggestion.
     }
 
     return _buildLocalDemoSuggestion(
